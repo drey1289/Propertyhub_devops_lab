@@ -1,0 +1,92 @@
+@model PropertyForm
+@{
+    var editing = Model.Id.HasValue;
+    ViewData["Title"] = editing ? "Edit listing" : "New listing";
+}
+<div class="site-shell editor-shell page-space">
+    <a class="back-link" asp-action="Index"><i class="bi bi-arrow-left" aria-hidden="true"></i> Dashboard</a>
+    <h1 class="page-title">@ViewData["Title"]</h1>
+    <form asp-action="@(editing ? "Edit" : "Create")" asp-route-id="@Model.Id" method="post" enctype="multipart/form-data" class="panel stacked-form">
+        <div asp-validation-summary="All" class="form-errors"></div>
+        <div class="row g-3">
+            <div class="col-12">
+                <label asp-for="Input.Address" class="form-label"></label>
+                <input asp-for="Input.Address" class="form-control" autocomplete="street-address" maxlength="120" required />
+            </div>
+            <div class="col-7">
+                <label asp-for="Input.City" class="form-label"></label>
+                <input asp-for="Input.City" class="form-control" autocomplete="address-level2" maxlength="80" required />
+            </div>
+            <div class="col-5">
+                <label asp-for="Input.Postcode" class="form-label"></label>
+                <input asp-for="Input.Postcode" class="form-control" autocomplete="postal-code" maxlength="12" required />
+            </div>
+            <div class="col-6 col-md-4">
+                <label asp-for="Input.Kind" class="form-label">Listing type</label>
+                <select asp-for="Input.Kind" class="form-select" data-listing-kind>
+                    <option value="Sale">For sale</option>
+                    <option value="Rent">To rent</option>
+                </select>
+            </div>
+            <div class="col-6 col-md-4">
+                <label asp-for="Input.Type" class="form-label">Property type</label>
+                <select asp-for="Input.Type" class="form-select">
+                    @foreach (var type in Enum.GetValues<PropertyType>())
+                    {
+                        <option value="@type">@Display.Type(type)</option>
+                    }
+                </select>
+            </div>
+            <div class="col-12 col-md-4">
+                <label asp-for="Input.Status" class="form-label"></label>
+                <select asp-for="Input.Status" class="form-select" data-listing-status>
+                    @foreach (var status in Enum.GetValues<PropertyStatus>())
+                    {
+                        <option value="@status">@Display.Status(status)</option>
+                    }
+                </select>
+            </div>
+            <div class="col-12 col-md-4">
+                <label asp-for="Input.Price" class="form-label" data-price-label>Price in GBP</label>
+                <input asp-for="Input.Price" class="form-control" value="@(Model.Input.Price > 0 ? Model.Input.Price.ToString(System.Globalization.CultureInfo.InvariantCulture) : "")" type="number" min="0.01" max="999999999.99" step="0.01" required />
+            </div>
+            <div class="col-6 col-md-4">
+                <label asp-for="Input.Bedrooms" class="form-label"></label>
+                <input asp-for="Input.Bedrooms" class="form-control" min="0" max="30" required />
+            </div>
+            <div class="col-6 col-md-4">
+                <label asp-for="Input.Bathrooms" class="form-label"></label>
+                <input asp-for="Input.Bathrooms" class="form-control" min="0" max="30" required />
+            </div>
+            <div class="col-12">
+                <label asp-for="Input.Description" class="form-label"></label>
+                <textarea asp-for="Input.Description" class="form-control" rows="5" maxlength="3000"></textarea>
+            </div>
+        </div>
+
+        @if (Model.ExistingPhotos.Length > 0)
+        {
+            <fieldset>
+                <legend class="form-label">Existing photos</legend>
+                <div class="edit-photos">
+                    @foreach (var (id, index) in Model.ExistingPhotos.Select((id, index) => (id, index)))
+                    {
+                        <label>
+                            <img src="/properties/@Model.Id/photos/@id" alt="Property photo @(index + 1)" />
+                            <span><input class="form-check-input" type="checkbox" name="RemovePhotoIds" value="@id" checked="@Model.RemovePhotoIds.Contains(id)" /> Remove photo @(index + 1)</span>
+                        </label>
+                    }
+                </div>
+            </fieldset>
+        }
+        <div>
+            <label asp-for="Files" class="form-label">Add property photos</label>
+            <input asp-for="Files" class="form-control" type="file" accept="image/jpeg,image/png,image/webp" multiple aria-describedby="photo-help" />
+            <div id="photo-help" class="form-text">Up to five photos per listing. JPEG, PNG or WebP, 3 MiB each.</div>
+        </div>
+        <div class="form-actions">
+            <button type="submit" class="btn btn-brand">@(editing ? "Save changes" : "Publish listing")</button>
+            <a class="btn btn-outline-brand" asp-action="Index">Cancel</a>
+        </div>
+    </form>
+</div>

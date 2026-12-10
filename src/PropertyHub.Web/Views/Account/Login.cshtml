@@ -1,0 +1,24 @@
+@model Credentials
+@{
+    ViewData["Title"] = "Sign in";
+}
+<div class="site-shell page-space">
+    <div class="auth-panel panel">
+        <span class="page-icon"><i class="bi bi-person" aria-hidden="true"></i></span>
+        <h1 class="page-title">Sign in</h1>
+        <form asp-action="Login" method="post" class="stacked-form">
+            <input type="hidden" name="returnUrl" value="@ViewData["ReturnUrl"]" />
+            <div asp-validation-summary="All" class="form-errors"></div>
+            <div>
+                <label asp-for="Email" class="form-label">Email address</label>
+                <input asp-for="Email" class="form-control" type="email" autocomplete="username" maxlength="254" required />
+            </div>
+            <div>
+                <label asp-for="Password" class="form-label"></label>
+                <input asp-for="Password" class="form-control" type="password" autocomplete="current-password" maxlength="128" required />
+            </div>
+            <button type="submit" class="btn btn-brand">Sign in <i class="bi bi-arrow-right" aria-hidden="true"></i></button>
+        </form>
+        <p class="auth-alternative">New to PropertyHub? <a asp-action="Register" asp-route-returnUrl="@ViewData["ReturnUrl"]">Create an account</a></p>
+    </div>
+</div>

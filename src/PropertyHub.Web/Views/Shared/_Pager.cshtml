@@ -1,0 +1,19 @@
+@model Pager
+@if (Model.LastPage > 1 || Model.Page > 1)
+{
+    <nav class="pagination-bar" aria-label="Results pages">
+        @if (Model.Page > 1)
+        {
+            <a class="btn btn-outline-brand" href="@Model.PageUrl(Math.Min(Model.Page - 1, Math.Max(1, Model.LastPage)))">
+                <i class="bi bi-arrow-left" aria-hidden="true"></i> Previous
+            </a>
+        }
+        <span>Page @Model.Page of @Math.Max(1, Model.LastPage)</span>
+        @if (Model.Page < Model.LastPage)
+        {
+            <a class="btn btn-outline-brand" href="@Model.PageUrl(Model.Page + 1)">
+                Next <i class="bi bi-arrow-right" aria-hidden="true"></i>
+            </a>
+        }
+    </nav>
+}

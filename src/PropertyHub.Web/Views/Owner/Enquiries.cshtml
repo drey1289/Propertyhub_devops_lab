@@ -1,0 +1,31 @@
+@model EnquiryPage
+@{
+    ViewData["Title"] = "Enquiries";
+    var pager = new Pager(Model.Page, Model.PageSize, Model.Total, page => Url.Action("Enquiries", new { page })!);
+}
+<div class="site-shell editor-shell page-space">
+    <a class="back-link" asp-action="Index"><i class="bi bi-arrow-left" aria-hidden="true"></i> Dashboard</a>
+    <h1 class="page-title">Enquiries</h1>
+    @if (Model.Items.Length == 0)
+    {
+        <div class="empty-state"><i class="bi bi-envelope" aria-hidden="true"></i><p>No enquiries on this page.</p></div>
+    }
+    else
+    {
+        <div class="enquiry-list">
+            @foreach (var enquiry in Model.Items)
+            {
+                var email = Uri.EscapeDataString(enquiry.Email).Replace("%40", "@");
+                <article class="panel">
+                    <a class="section-link" asp-controller="Browse" asp-action="Detail" asp-route-id="@enquiry.PropertyId">@enquiry.Address</a>
+                    <h2 class="mt-2">@enquiry.Name</h2>
+                    <p class="subtle">@enquiry.CreatedAt.ToString("d MMM yyyy")</p>
+                    <p class="property-description">@enquiry.Message</p>
+                    <a class="btn btn-outline-brand" href="mailto:@email"><i class="bi bi-envelope" aria-hidden="true"></i> Reply by email</a>
+                    <p class="subtle mt-2 mb-0">@enquiry.Email</p>
+                </article>
+            }
+        </div>
+    }
+    <partial name="_Pager" model="pager" />
+</div>

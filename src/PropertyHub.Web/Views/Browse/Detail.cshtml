@@ -1,0 +1,81 @@
+@model DetailPage
+@{
+    var listing = Model.Property.Listing;
+    var photos = Model.Property.PhotoIds.Select(id => $"/properties/{listing.Id}/photos/{id}").ToArray();
+    if (photos.Length == 0 && Display.Image(listing) is { } sample)
+        photos = [sample];
+
+    var section = listing.Status is PropertyStatus.Sold or PropertyStatus.Rented ? ListingSection.Archive :
+        listing.Kind == ListingKind.Sale ? ListingSection.Buy : ListingSection.Rent;
+    ViewData["Title"] = listing.Address;
+}
+<div class="site-shell page-space">
+    <a class="back-link" href="/browse?section=@(section)"><i class="bi bi-arrow-left" aria-hidden="true"></i> Back to listings</a>
+    <div class="detail-heading">
+        <div>
+            <span class="status-pill status-@listing.Status.ToString().ToLowerInvariant()">@Display.Status(listing.Status)</span>
+            <h1 class="page-title">@listing.Address</h1>
+            <p class="card-location"><i class="bi bi-geo-alt" aria-hidden="true"></i> @listing.City, @listing.Postcode</p>
+        </div>
+        <p class="detail-price">@Display.Price(listing.Price) @if (listing.Kind == ListingKind.Rent) { <small>pcm</small> }</p>
+    </div>
+    @if (photos.Length > 0)
+    {
+        <div class="detail-photos @(photos.Length == 1 ? "single-photo" : "")">
+            @for (var index = 0; index < photos.Length; index++)
+            {
+                <a href="@photos[index]" aria-label="Open property photo @(index + 1)">
+                    <img src="@photos[index]" alt="Photo @(index + 1) of @listing.Address" />
+                </a>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="photo-placeholder detail-placeholder"><i class="bi bi-house-door" aria-hidden="true"></i> No photos uploaded</div>
+    }
+    <div class="detail-columns">
+        <section class="panel">
+            <h2>About this property</h2>
+            <div class="card-facts">
+                <span><i class="bi bi-house-door" aria-hidden="true"></i> @Display.Type(listing.Type)</span>
+                <span><i class="bi bi-door-open" aria-hidden="true"></i> @(listing.Bedrooms == 0 ? "Studio" : $"{listing.Bedrooms} bed")</span>
+                <span><i class="bi bi-droplet" aria-hidden="true"></i> @listing.Bathrooms bath</span>
+            </div>
+            <p class="property-description">@(Model.Property.Description ?? "The owner has not added a description.")</p>
+            <p class="subtle mb-0">Listed @listing.CreatedAt.ToString("d MMMM yyyy", System.Globalization.CultureInfo.GetCultureInfo("en-GB"))</p>
+        </section>
+        <section class="panel">
+            <h2>Contact the owner</h2>
+            @if (!Model.Property.CanEnquire)
+            {
+                <p class="subtle mb-0">This listing is closed to enquiries.</p>
+            }
+            else if (User.IsInRole(Roles.Seeker))
+            {
+                <form asp-action="Enquire" asp-route-id="@listing.Id" method="post" class="stacked-form">
+                    <div asp-validation-summary="All" class="form-errors"></div>
+                    <div>
+                        <label for="enquiry-name" class="form-label">Your name</label>
+                        <input id="enquiry-name" class="form-control" name="Name" value="@Model.Enquiry.Name" maxlength="100" autocomplete="name" required />
+                    </div>
+                    <div>
+                        <label for="enquiry-message" class="form-label">Message</label>
+                        <textarea id="enquiry-message" class="form-control" name="Message" rows="4" minlength="10" maxlength="2000" required>@Model.Enquiry.Message</textarea>
+                    </div>
+                    <p class="subtle mb-0">The owner can reply to the email on your account.</p>
+                    <button class="btn btn-brand" type="submit"><i class="bi bi-send" aria-hidden="true"></i> Send enquiry</button>
+                </form>
+            }
+            else if (User.Identity?.IsAuthenticated == true)
+            {
+                <p class="subtle mb-0">Property seeker accounts can send enquiries.</p>
+            }
+            else
+            {
+                <p class="subtle">Sign in with a property seeker account to send an enquiry.</p>
+                <a class="btn btn-brand" asp-controller="Account" asp-action="Login" asp-route-returnUrl="@Context.Request.Path">Sign in</a>
+            }
+        </section>
+    </div>
+</div>

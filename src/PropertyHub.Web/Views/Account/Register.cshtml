@@ -1,0 +1,32 @@
+@model Registration
+@{
+    ViewData["Title"] = "Create an account";
+}
+<div class="site-shell page-space">
+    <div class="auth-panel panel">
+        <span class="page-icon"><i class="bi bi-person-plus" aria-hidden="true"></i></span>
+        <h1 class="page-title">Create an account</h1>
+        <form asp-action="Register" method="post" class="stacked-form">
+            <input type="hidden" name="returnUrl" value="@ViewData["ReturnUrl"]" />
+            <div asp-validation-summary="All" class="form-errors"></div>
+            <div>
+                <label asp-for="Role" class="form-label">Account type</label>
+                <select asp-for="Role" class="form-select">
+                    <option value="@Roles.Seeker">Property seeker</option>
+                    <option value="@Roles.Owner">Property owner or landlord</option>
+                </select>
+            </div>
+            <div>
+                <label asp-for="Email" class="form-label">Email address</label>
+                <input asp-for="Email" class="form-control" type="email" autocomplete="username" maxlength="254" required />
+            </div>
+            <div>
+                <label asp-for="Password" class="form-label"></label>
+                <input asp-for="Password" class="form-control" type="password" autocomplete="new-password" minlength="12" maxlength="128" aria-describedby="password-help" required />
+                <div class="form-text" id="password-help">Use at least 12 characters.</div>
+            </div>
+            <button type="submit" class="btn btn-brand">Create an account <i class="bi bi-arrow-right" aria-hidden="true"></i></button>
+        </form>
+        <p class="auth-alternative">Already have an account? <a asp-action="Login" asp-route-returnUrl="@ViewData["ReturnUrl"]">Sign in</a></p>
+    </div>
+</div>

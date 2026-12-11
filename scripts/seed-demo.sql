@@ -11,47 +11,56 @@
     \gset
 \endif
 
-WITH places (slot, city, postcode, street, property_type, photo) AS (
+WITH places (photo, city, postcode, street, property_type, sale_base, rent_base, description) AS (
     VALUES
-        (0, 'Bath',       'BA0 0ZZ', 'Lindenwood Lane', 'Detached',     0),
-        (1, 'Bristol',    'BS0 0ZZ', 'Copperleaf Way',  'Detached',     1),
-        (2, 'Manchester', 'M0 0ZZ',  'Alderwick Road',  'Terraced',     2),
-        (3, 'London',     'W0 0ZZ',  'Juniperwick Row', 'Flat',         3),
-        (4, 'Edinburgh',  'EH0 0ZZ', 'Thistlebank Walk','Terraced',     4),
-        (5, 'York',       'YO0 0ZZ', 'Riverelm Court',  'Flat',         5)
+        (0, 'Bath',       'BA0 0ZZ', 'Lindenwood Lane', 'Detached',     555000, 1450, 'Stone cottage with a planted front garden and deep window sills.'),
+        (1, 'Bristol',    'BS0 0ZZ', 'Copperleaf Way',  'Detached',     615000, 1650, 'Contemporary timber-clad home with full-height glazing and a lawn.'),
+        (2, 'Manchester', 'M0 0ZZ',  'Alderwick Road',  'Terraced',     275000, 1050, 'Victorian brick terrace with a bay window and a small front garden.'),
+        (3, 'London',     'W0 0ZZ',  'Juniperwick Row', 'Flat',         495000, 1850, 'Bright flat with a large sash window and a separate sitting room.'),
+        (4, 'Edinburgh',  'EH0 0ZZ', 'Thistlebank Walk','Terraced',     365000, 1350, 'Stone townhome with tall windows and a planted entrance.'),
+        (5, 'York',       'YO0 0ZZ', 'Riverelm Court',  'Flat',         255000,  950, 'Modern brick apartment with large windows and access to a planted patio.'),
+        (6, 'Leeds',      'LS0 0ZZ', 'Fernmere Drive',  'SemiDetached', 255000,  950, 'Bay-fronted semi-detached house with a driveway and a flower garden.'),
+        (7, 'Norwich',    'NR0 0ZZ', 'Rosewick Close',  'Bungalow',     275000, 1000, 'Single-storey home with a level entrance and a generous front garden.'),
+        (8, 'Birmingham', 'B0 0ZZ',  'Forgeglass Yard','Flat',         225000,  925, 'Loft-style apartment with large windows and an open living area.'),
+        (9, 'Liverpool',  'L0 0ZZ',  'Hollymere Street','Terraced',    195000,  900, 'Traditional red-brick terrace with a bay window and a sheltered entrance.'),
+        (10,'Sheffield',  'S0 0ZZ',  'Millthorn Fold',  'Detached',     335000, 1150, 'Detached stone home with a walled garden and small-paned windows.'),
+        (11,'Portsmouth', 'PO0 0ZZ', 'Seabright Mews',  'SemiDetached', 305000, 1100, 'Coastal semi-detached home with bay windows and a low-maintenance garden.')
+), distribution AS (
+    -- Five groups of 24, each with nine for sale, eight to rent, four sold and three rented.
+    SELECT n, (
+        ARRAY[
+            'Buy', 'Buy', 'Buy', 'Rent', 'Rent', 'Rent', 'Sold', 'Rented',
+            'Sold', 'Rent', 'Buy', 'Rent', 'Buy', 'Rented', 'Rent', 'Buy',
+            'Sold', 'Buy', 'Rent', 'Buy', 'Rented', 'Buy', 'Rent', 'Sold'
+        ]
+    )[1 + (n - 1) % 24] AS category
+    FROM generate_series(1, 120) AS numbers(n)
 ), examples AS (
-    SELECT n, places.*,
-        CASE
-            WHEN n <= 3 OR n IN (7, 9) THEN 'Sale'
-            WHEN n <= 9 THEN 'Rent'
-            WHEN n % 3 = 0 THEN 'Rent'
-            ELSE 'Sale'
-        END AS kind
-    FROM generate_series(1, 100) AS numbers(n)
-    JOIN places ON places.slot = (n - 1) % 6
+    SELECT distribution.*, places.*
+    FROM distribution
+    JOIN places ON places.photo = (n - 1 + ((n - 1) / 24) * 3) % 12
 )
 INSERT INTO "Properties" (
     "Id", "OwnerId", "Address", "City", "Postcode", "Type", "Kind", "Price", "Status",
-    "CreatedAt", "UpdatedAt", "Bedrooms", "Bathrooms", "Description", "DemoNumber", "DemoImage"
+    "CreatedAt", "UpdatedAt", "Bedrooms", "Bathrooms", "Description", "DemoNumber", "DemoImage", "DemoVideo"
 )
 SELECT gen_random_uuid(), NULLIF(:'owner_id', ''),
     concat(CASE n WHEN 1 THEN 17 WHEN 2 THEN 8 WHEN 3 THEN 42 ELSE n + 100 END, ' ', street),
-    city, postcode,
-    CASE WHEN n > 9 AND n % 7 = 0 THEN 'Bungalow'
-         WHEN n > 9 AND n % 5 = 0 THEN 'SemiDetached'
-         ELSE property_type END,
-    kind,
+    city, postcode, property_type,
+    CASE WHEN category IN ('Buy', 'Sold') THEN 'Sale' ELSE 'Rent' END,
     CASE n WHEN 1 THEN 685000 WHEN 2 THEN 750000 WHEN 3 THEN 365000
-        ELSE CASE WHEN kind = 'Rent' THEN 850 + n * 23 ELSE 180000 + n * 6100 END END,
+        ELSE CASE WHEN category IN ('Rent', 'Rented') THEN rent_base + (n % 18) * 25
+             ELSE sale_base + (n % 32) * 5000 END END,
     CASE
-        WHEN n IN (7, 8, 9) OR (n > 9 AND n % 5 = 0) THEN CASE WHEN kind = 'Sale' THEN 'Sold' ELSE 'Rented' END
-        WHEN n = 3 OR (n > 9 AND n % 7 = 0) THEN 'UnderOffer'
+        WHEN category IN ('Sold', 'Rented') THEN category
+        WHEN n = 3 OR n % 9 = 0 THEN 'UnderOffer'
         ELSE 'Available'
     END,
-    now() - (n * interval '1 day'), now(),
-    CASE n WHEN 1 THEN 4 WHEN 2 THEN 4 WHEN 3 THEN 3 ELSE 1 + n % 4 END,
-    CASE n WHEN 1 THEN 2 WHEN 2 THEN 3 WHEN 3 THEN 2 ELSE 1 + n % 2 END,
-    'Fictional PropertyHub lab listing with a generated illustration and a deliberately invalid postcode.',
-    n, photo
+    now() - (n * interval '8 hours'), now(),
+    CASE n WHEN 1 THEN 4 WHEN 2 THEN 4 WHEN 3 THEN 3
+        ELSE CASE WHEN property_type = 'Flat' THEN 1 + (n / 3) % 3 ELSE 2 + (n / 3) % 3 END END,
+    CASE n WHEN 1 THEN 2 WHEN 2 THEN 3 WHEN 3 THEN 2 ELSE 1 + (n / 5) % 2 END,
+    'Fictional PropertyHub listing. ' || description,
+    n, photo, CASE WHEN (n - 1) % 4 = 0 THEN photo END
 FROM examples
 ON CONFLICT ("DemoNumber") DO NOTHING;

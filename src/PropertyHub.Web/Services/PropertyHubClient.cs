@@ -61,6 +61,30 @@ public sealed class PropertyHubClient(IHttpClientFactory clients)
             response.Content.Headers.ContentType?.MediaType ?? "application/octet-stream");
     }
 
+    public async Task CopyVideoAsync(Guid id, HttpContext context, CancellationToken ct)
+    {
+        using var client = clients.CreateClient("PropertyHub");
+        using var request = new HttpRequestMessage(new HttpMethod(context.Request.Method), $"api/properties/{id}/video");
+
+        if (RangeHeaderValue.TryParse(context.Request.Headers.Range, out var range))
+            request.Headers.Range = range;
+
+        using var upstream = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct);
+        if (!upstream.IsSuccessStatusCode && upstream.StatusCode != HttpStatusCode.RequestedRangeNotSatisfiable)
+            throw new ApiException(upstream.StatusCode, []);
+
+        var response = context.Response;
+        response.StatusCode = (int)upstream.StatusCode;
+        response.ContentType = upstream.Content.Headers.ContentType?.ToString();
+        response.ContentLength = upstream.Content.Headers.ContentLength;
+        response.Headers.ContentRange = upstream.Content.Headers.ContentRange?.ToString();
+        response.Headers.AcceptRanges = string.Join(", ", upstream.Headers.AcceptRanges);
+        response.Headers.CacheControl = "no-store";
+        response.Headers.XContentTypeOptions = "nosniff";
+        if (!HttpMethods.IsHead(context.Request.Method))
+            await upstream.Content.CopyToAsync(response.Body, ct);
+    }
+
     private async Task<HttpResponseMessage> SendAsync(HttpMethod method, string path, object? body, CancellationToken ct, string? token = null)
     {
         using var client = clients.CreateClient("PropertyHub");

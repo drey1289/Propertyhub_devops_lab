@@ -1,4 +1,7 @@
 @model HomePage
+@{
+    PropertyStatus?[] archiveFilters = [null, PropertyStatus.Sold, PropertyStatus.Rented];
+}
 <div class="site-shell home">
     <section class="hero" aria-labelledby="hero-heading">
         <div class="hero-copy">
@@ -54,8 +57,23 @@
                     <h2 id="group-@group.Section">@group.Title</h2>
                     <p>@group.Results.Total @(group.Results.Total == 1 ? "property" : "properties")</p>
                 </div>
-                <a class="section-link" href="/browse?section=@group.Section">View all <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+                <a class="section-link" asp-controller="Browse" asp-action="Index" asp-route-section="@group.Section"
+                   asp-route-status="@(group.Section == ListingSection.Archive ? Model.ArchiveStatus : null)">
+                    View all <i class="bi bi-arrow-right" aria-hidden="true"></i>
+                </a>
             </div>
+            @if (group.Section == ListingSection.Archive)
+            {
+                <nav class="archive-filters" aria-label="Filter recently sold and rented homes">
+                    @foreach (var status in archiveFilters)
+                    {
+                        var selected = Model.ArchiveStatus == status;
+                        <a class="btn @(selected ? "btn-brand" : "btn-outline-brand")"
+                           asp-controller="Home" asp-action="Index" asp-route-archiveStatus="@status" asp-fragment="group-Archive"
+                           aria-current="@(selected ? "true" : null)">@(status?.ToString() ?? "All")</a>
+                    }
+                </nav>
+            }
             @if (group.Results.Items.Length == 0)
             {
                 <div class="empty-state"><i class="bi bi-house-door" aria-hidden="true"></i><p>There are no listings in this section yet.</p></div>

@@ -11,7 +11,7 @@ namespace PropertyHub.Api.Controllers;
 
 [ApiController]
 [Route("api/properties")]
-public sealed class PropertiesController(PropertyHubDb db, ILogger<PropertiesController> logger) : ControllerBase
+public sealed class PropertiesController(PropertyHubDb db, IWebHostEnvironment environment, ILogger<PropertiesController> logger) : ControllerBase
 {
     private string? UserId => User.FindFirstValue(ClaimTypes.NameIdentifier);
 
@@ -54,25 +54,49 @@ public sealed class PropertiesController(PropertyHubDb db, ILogger<PropertiesCon
         return File(photo.Data, photo.ContentType);
     }
 
-    [Authorize(Roles = Roles.Owner), HttpPost, RequestSizeLimit(PhotoLimits.RequestBytes)]
+    [HttpGet("{id:guid}/video"), HttpHead("{id:guid}/video")]
+    public async Task<IActionResult> Video(Guid id, CancellationToken ct)
+    {
+        var video = await db.Properties.AsNoTracking().Where(item => item.Id == id)
+            .Select(item => new { item.DemoVideo, Data = item.Video == null ? null : item.Video.Data })
+            .SingleOrDefaultAsync(ct);
+
+        Response.Headers.XContentTypeOptions = "nosniff";
+        Response.Headers.CacheControl = "no-store";
+        if (video?.Data is { } data)
+            return File(data, "video/mp4", enableRangeProcessing: true);
+
+        if (video?.DemoVideo is { } demo)
+        {
+            var file = environment.ContentRootFileProvider.GetFileInfo($"DemoVideos/listing-{demo}.mp4");
+            if (file.PhysicalPath is { } path && file.Exists)
+                return PhysicalFile(path, "video/mp4", enableRangeProcessing: true);
+        }
+        return NotFound();
+    }
+
+    [Authorize(Roles = Roles.Owner), HttpPost, RequestSizeLimit(ListingMediaLimits.RequestBytes)]
     public async Task<IActionResult> Create(PropertyInput input, CancellationToken ct)
     {
         var property = new Property { OwnerId = UserId };
         Apply(property, input);
 
         var (photos, _) = PreparePhotos(property.Id, input, [], 0);
+        ValidateVideo(input.NewVideo);
         if (!ModelState.IsValid)
             return ValidationProblem(ModelState);
 
         db.Properties.Add(property);
         db.Photos.AddRange(photos);
+        if (input.NewVideo is { } data)
+            db.Videos.Add(new PropertyVideo { PropertyId = property.Id, Data = data });
         await db.SaveChangesAsync(ct);
 
         logger.LogInformation("Created property {PropertyId} for owner {OwnerId}", property.Id, UserId);
         return CreatedAtAction(nameof(Detail), new { id = property.Id }, new CreatedProperty(property.Id));
     }
 
-    [Authorize(Roles = Roles.Owner), HttpPut("{id:guid}"), RequestSizeLimit(PhotoLimits.RequestBytes)]
+    [Authorize(Roles = Roles.Owner), HttpPut("{id:guid}"), RequestSizeLimit(ListingMediaLimits.RequestBytes)]
     public async Task<IActionResult> Update(Guid id, PropertyInput input, CancellationToken ct)
     {
         var property = await db.Properties.SingleOrDefaultAsync(item => item.Id == id && item.OwnerId == UserId, ct);
@@ -83,12 +107,15 @@ public sealed class PropertiesController(PropertyHubDb db, ILogger<PropertiesCon
             .Select(item => new { item.Id, item.Position }).ToArrayAsync(ct);
         var (photos, removed) = PreparePhotos(id, input, existing.Select(item => item.Id).ToArray(),
             existing.Select(item => item.Position).DefaultIfEmpty(-1).Max() + 1);
+        ValidateVideo(input.NewVideo);
         if (!ModelState.IsValid)
             return ValidationProblem(ModelState);
 
         Apply(property, input);
         db.Photos.RemoveRange(removed.Select(photoId => new PropertyPhoto { Id = photoId, PropertyId = id }));
         db.Photos.AddRange(photos);
+        if (input.NewVideo is not null || input.RemoveVideo)
+            await ChangeVideoAsync(property, input.NewVideo, ct);
 
         if (!await SaveChangesAsync(ct))
             return Conflict(new ProblemDetails { Title = "The listing changed. Reload it and try again." });
@@ -211,10 +238,36 @@ public sealed class PropertiesController(PropertyHubDb db, ILogger<PropertiesCon
             }
         }
 
-        if (retainedIds.Count > PhotoLimits.Count)
-            ModelState.AddModelError(nameof(input.NewPhotos), $"Keep up to {PhotoLimits.Count} photos on a listing.");
+        if (retainedIds.Count > ListingMediaLimits.PhotoCount)
+            ModelState.AddModelError(nameof(input.NewPhotos), $"Keep up to {ListingMediaLimits.PhotoCount} photos on a listing.");
 
         return (photos.ToArray(), existingIds.Where(photoId => !retainedIds.Contains(photoId)).ToArray());
+    }
+
+    private void ValidateVideo(byte[]? data)
+    {
+        if (data is not null && !Mp4Video.IsValid(data))
+            ModelState.AddModelError(nameof(PropertyInput.NewVideo),
+                $"Choose a valid MP4 video of up to {ListingMediaLimits.VideoMiB} MiB.");
+    }
+
+    private async Task ChangeVideoAsync(Property property, byte[]? data, CancellationToken ct)
+    {
+        property.DemoVideo = null;
+        var video = await db.Videos.FindAsync([property.Id], ct);
+        if (data is null)
+        {
+            if (video is not null)
+                db.Videos.Remove(video);
+        }
+        else if (video is null)
+        {
+            db.Videos.Add(new PropertyVideo { PropertyId = property.Id, Data = data });
+        }
+        else
+        {
+            video.Data = data;
+        }
     }
 
     private async Task<bool> SaveChangesAsync(CancellationToken ct)
@@ -229,7 +282,7 @@ public sealed class PropertiesController(PropertyHubDb db, ILogger<PropertiesCon
             return false;
         }
         catch (DbUpdateException exception) when (exception.InnerException is PostgresException
-            { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: "PK_Photos" })
+            { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: "PK_Photos" or "PK_Videos" })
         {
             return false;
         }

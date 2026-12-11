@@ -30,6 +30,13 @@ public sealed class BrowseController(PropertyHubClient api) : Controller
         return File(photo.Content, photo.ContentType);
     }
 
+    [HttpGet("/properties/{id:guid}/video"), HttpHead("/properties/{id:guid}/video")]
+    public async Task<IActionResult> Video(Guid id, CancellationToken ct)
+    {
+        await api.CopyVideoAsync(id, HttpContext, ct);
+        return new EmptyResult();
+    }
+
     [Authorize(Roles = Roles.Seeker), HttpPost("/properties/{id:guid}/enquiries")]
     public async Task<IActionResult> Enquire(Guid id, EnquiryInput enquiry, CancellationToken ct)
     {

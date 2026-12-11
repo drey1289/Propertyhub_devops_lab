@@ -194,7 +194,10 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .field-icon > i, .field-icon > span { position: absolute; top: 50%; left: 12px; transform: translateY(-50%); color: #61718c; pointer-events: none; }
 .field-icon input { padding-left: 34px; }
 
-.listing-section { margin-top: 47px; }
+.listing-section { margin-top: 37px; }
+.listing-section .empty-state { padding-block: 15px; }
+.archive-filters { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 14px; }
+.archive-filters .btn { padding: .37rem .8rem; }
 .section-heading { display: flex; justify-content: space-between; align-items: end; gap: 16px; margin-bottom: 19px; }
 .section-heading h2, .page-title {
     color: var(--ink);
@@ -368,6 +371,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
     .section-heading { gap: 10px; margin-bottom: 12px; }
     .section-heading p { font-size: .84rem; }
     .listing-grid { grid-template-columns: 1fr; gap: 13px; }
+    .home .listing-card:nth-child(n + 4) { display: none; }
     .page-space { padding-block: 26px 40px; }
     .detail-heading, .dashboard-heading { flex-wrap: wrap; align-items: start; }
     .detail-columns { grid-template-columns: 1fr; }
@@ -381,3 +385,31 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 @media (prefers-reduced-motion: reduce) {
     .listing-card { transition: none; }
 }
+
+.video-pill {
+    position: absolute;
+    right: 12px;
+    bottom: 12px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: .29rem .65rem;
+    background: #15203a;
+    color: #fff;
+    border-radius: 999px;
+    font-size: .75rem;
+    font-weight: 750;
+}
+
+.video-section { margin-top: 18px; }
+.property-video {
+    display: block;
+    background: #15203a;
+    border-radius: 10px;
+    width: 100%;
+    max-width: 720px;
+    aspect-ratio: 16 / 9;
+    object-fit: contain;
+}
+
+.editor-video .property-video { max-width: 360px; }

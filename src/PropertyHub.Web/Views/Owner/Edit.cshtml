@@ -84,6 +84,19 @@
             <input asp-for="Files" class="form-control" type="file" accept="image/jpeg,image/png,image/webp" multiple aria-describedby="photo-help" />
             <div id="photo-help" class="form-text">Up to five photos per listing. JPEG, PNG or WebP, 3 MiB each.</div>
         </div>
+        <div class="editor-video">
+            @if (Model.HasVideo)
+            {
+                <video class="property-video" src="/properties/@Model.Id/video" controls playsinline preload="none" aria-label="Current property video"></video>
+                <div class="form-check mt-2 mb-2">
+                    <input asp-for="RemoveVideo" class="form-check-input" />
+                    <label asp-for="RemoveVideo" class="form-check-label">Remove the current video</label>
+                </div>
+            }
+            <label asp-for="VideoFile" class="form-label">@(Model.HasVideo ? "Replace property video" : "Add a property video")</label>
+            <input asp-for="VideoFile" class="form-control" type="file" accept="video/mp4,.mp4" aria-describedby="video-help" />
+            <div id="video-help" class="form-text">One MP4 video per listing, up to @ListingMediaLimits.VideoMiB MiB.</div>
+        </div>
         <div class="form-actions">
             <button type="submit" class="btn btn-brand">@(editing ? "Save changes" : "Publish listing")</button>
             <a class="btn btn-outline-brand" asp-action="Index">Cancel</a>

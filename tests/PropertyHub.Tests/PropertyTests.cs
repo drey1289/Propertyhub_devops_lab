@@ -76,7 +76,7 @@ public sealed class PropertyTests
     [Fact]
     public void PhotosOverTheSizeLimitAreRejected()
     {
-        var data = new byte[PhotoLimits.Bytes + 1];
+        var data = new byte[ListingMediaLimits.PhotoBytes + 1];
         "RIFF"u8.CopyTo(data);
         "WEBP"u8.CopyTo(data.AsSpan(8));
         Assert.Null(PropertyQueries.PhotoContentType(data));

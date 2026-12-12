@@ -1,3 +1,4 @@
+---
 name: Lint Code Base
 
 on:
@@ -59,7 +60,9 @@ jobs:
         run: dotnet restore PropertyHub.slnx
 
       - name: Verify C# formatting
-        run: dotnet format whitespace PropertyHub.slnx --verify-no-changes --no-restore
+        run: >-
+          dotnet format whitespace PropertyHub.slnx
+          --verify-no-changes --no-restore
 
       - name: Build and test
         run: |
@@ -69,12 +72,14 @@ jobs:
       - name: Check PostgreSQL migrations and demo seed
         env:
           PGHOST: "127.0.0.1"
-          PGPORT: "${{ job.services.postgres.ports[5432] }}"
+          PGPORT: "${{ job.services.postgres.ports['5432'] }}"
           PGDATABASE: propertyhub
           PGUSER: propertyhub
           PGPASSWORD: propertyhub-ci
         run: |
-          export ConnectionStrings__PropertyHub="Host=$PGHOST;Port=$PGPORT;Database=$PGDATABASE;Username=$PGUSER;Password=$PGPASSWORD"
+          connection="Host=$PGHOST;Port=$PGPORT;Database=$PGDATABASE"
+          connection="$connection;Username=$PGUSER;Password=$PGPASSWORD"
+          export ConnectionStrings__PropertyHub="$connection"
           dotnet tool restore
           dotnet ef database update --project src/PropertyHub.Api --no-build
           psql -X -v ON_ERROR_STOP=1 -f scripts/seed-demo.sql

@@ -44,6 +44,10 @@ Browser → PropertyHub.Web → PropertyHub.Api → PostgreSQL
 | `.config/dotnet-tools.json` | Pins the local `dotnet-ef` tool to the solution's EF Core version. |
 | `appsettings.json` and `Properties/launchSettings.json` | Non-sensitive runtime configuration and local launch URLs. The API accepts its database connection string through .NET user secrets or an environment variable. |
 
+### Run with Docker Compose
+
+Follow the [beginner's Docker setup guide](docs/02-docker-setup.md) to install Docker Desktop, start PropertyHub, load demo listings and verify the services. The default website address is [http://localhost:8080](http://localhost:8080).
+
 ### Run on Windows 11
 
 Install Git, the .NET 10 SDK and PostgreSQL 16 or later, including the `psql` client. Add PostgreSQL's `bin` directory to PATH if PowerShell cannot find `psql`. The steps below use Windows PowerShell or PowerShell 7. The [Windows/WSL2 lab notes](docs/01-windows-wsl-setup.md) are available when you move the lab to Ubuntu.
@@ -169,4 +173,4 @@ For a local recovery exercise, stop PostgreSQL, observe the health responses and
 
 ### Later phases
 
-Each executable has its own process and configuration. The split gives later labs clear places to add Docker, GitHub Actions, Linux service deployment, Azure migration and Terraform. Health endpoints and the public REST API provide starting points for Prometheus/Grafana and k6. Microsoft Fabric can use a later data extraction path for finance pipelines. These integrations are future phases.
+Each executable has its own process and configuration. The split gives later labs clear places to add GitHub Actions, Linux service deployment, Azure migration and Terraform. Health endpoints and the public REST API provide starting points for Prometheus/Grafana and k6. Microsoft Fabric can use a later data extraction path for finance pipelines. These integrations are future phases.

@@ -1,0 +1,14 @@
+@model PropertyDetail
+@{
+    ViewData["Title"] = "Delete listing";
+}
+<div class="site-shell page-space">
+    <div class="panel auth-panel">
+        <h1 class="page-title">Delete listing</h1>
+        <p>Delete <strong>@Model.Listing.Address</strong> and all its photos and enquiries?</p>
+        <form asp-action="Delete" asp-route-id="@Model.Listing.Id" method="post" class="form-actions">
+            <button type="submit" class="btn btn-danger">Delete listing</button>
+            <a class="btn btn-outline-brand" asp-action="Index">Cancel</a>
+        </form>
+    </div>
+</div>

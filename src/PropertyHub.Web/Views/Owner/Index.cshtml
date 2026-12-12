@@ -1,0 +1,67 @@
+@model OwnerPage
+@{
+    ViewData["Title"] = "Owner dashboard";
+    var counts = Model.Dashboard.Counts;
+    var properties = Model.Dashboard.Properties;
+    var metrics = new[] {
+        ("Total properties", counts.Total, "bi-buildings"),
+        ("Available", counts.Available, "bi-house-check"),
+        ("Under offer", counts.UnderOffer, "bi-hourglass-split"),
+        ("Sold", counts.Sold, "bi-check2-circle"),
+        ("Rented", counts.Rented, "bi-key")
+    };
+    var pager = new Pager(properties.Page, properties.PageSize, properties.Total,
+        page => Url.Action("Index", new { page })!);
+}
+<div class="site-shell page-space">
+    <div class="section-heading dashboard-heading">
+        <div>
+            <h1 class="page-title">Owner dashboard</h1>
+        </div>
+        <div class="dashboard-actions">
+            <a asp-action="Enquiries" class="btn btn-outline-brand"><i class="bi bi-envelope" aria-hidden="true"></i> Enquiries</a>
+            <a asp-action="Create" class="btn btn-brand"><i class="bi bi-plus-lg" aria-hidden="true"></i> New listing</a>
+        </div>
+    </div>
+    <div class="metric-grid">
+        @foreach (var (label, count, icon) in metrics)
+        {
+            <div class="metric panel"><i class="bi @icon" aria-hidden="true"></i><p>@label</p><strong>@count</strong></div>
+        }
+    </div>
+    <section class="panel dashboard-list">
+        <h2>Your listings</h2>
+        @if (properties.Items.Length == 0)
+        {
+            <div class="empty-state"><i class="bi bi-house-door" aria-hidden="true"></i><p>You have no listings on this page.</p></div>
+        }
+        else
+        {
+            @foreach (var listing in properties.Items)
+            {
+                <article class="owner-listing">
+                    <div class="owner-preview">
+                        @if (Display.Image(listing) is { } image)
+                        {
+                            <img src="@image" alt="" width="74" height="56" loading="lazy" />
+                        }
+                        else
+                        {
+                            <span class="photo-placeholder"><i class="bi bi-house-door" aria-hidden="true"></i></span>
+                        }
+                        <div>
+                            <h3><a asp-controller="Browse" asp-action="Detail" asp-route-id="@listing.Id">@listing.Address</a></h3>
+                            <p class="subtle mb-0">@listing.City · @Display.Price(listing.Price) @(listing.Kind == ListingKind.Rent ? "pcm" : "")</p>
+                        </div>
+                    </div>
+                    <div><span class="status-pill status-@listing.Status.ToString().ToLowerInvariant()">@Display.Status(listing.Status)</span></div>
+                    <div class="owner-row-actions">
+                        <a class="btn btn-outline-brand" asp-action="Edit" asp-route-id="@listing.Id">Edit</a>
+                        <a class="btn btn-outline-danger" asp-action="ConfirmDelete" asp-route-id="@listing.Id">Delete</a>
+                    </div>
+                </article>
+            }
+        }
+        <partial name="_Pager" model="pager" />
+    </section>
+</div>

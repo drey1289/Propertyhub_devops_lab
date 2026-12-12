@@ -55,3 +55,11 @@ CodeCoverage/
 *.VisualState.xml
 TestResult.xml
 nunit-*.xml
+
+# Local editor and machine-specific configuration
+.vs/
+*.user
+*.suo
+.env.*
+!.env.example
+**/appsettings.Local.json

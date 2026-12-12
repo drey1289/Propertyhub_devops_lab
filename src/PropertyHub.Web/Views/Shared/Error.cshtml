@@ -1,0 +1,22 @@
+@model int
+@{
+    var heading = Model switch
+    {
+        400 => "The request could not be completed",
+        403 => "Access denied",
+        404 => "Page not found",
+        413 => "Those files are too large",
+        503 => "PropertyHub is temporarily unavailable",
+        _ => "Something went wrong"
+    };
+    ViewData["Title"] = heading;
+}
+<div class="site-shell page-space">
+    <div class="panel auth-panel">
+        <span class="page-icon"><i class="bi bi-info-circle" aria-hidden="true"></i></span>
+        <h1 class="page-title">@heading</h1>
+        <p class="subtle">@(Model == 503 ? "The property service could not be reached. Try again in a moment." :
+            Model == 403 ? "Use an account with permission to view this page." : "Return home to continue browsing.")</p>
+        <a class="btn btn-brand" asp-controller="Home" asp-action="Index">Back to PropertyHub</a>
+    </div>
+</div>

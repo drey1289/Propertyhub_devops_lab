@@ -1,0 +1,26 @@
+@model PropertySummary
+<article class="listing-card">
+    <a class="card-link" asp-controller="Browse" asp-action="Detail" asp-route-id="@Model.Id">
+        <div class="card-photo">
+            @if (Display.Image(Model) is { } image)
+            {
+                <img src="@image" alt="" loading="lazy" width="590" height="440" />
+            }
+            else
+            {
+                <div class="photo-placeholder"><i class="bi bi-house-door" aria-hidden="true"></i></div>
+            }
+            <span class="status-pill status-@Model.Status.ToString().ToLowerInvariant()">@Display.Status(Model.Status)</span>
+        </div>
+        <div class="card-copy">
+            <p class="card-price">@Display.Price(Model.Price) @if (Model.Kind == ListingKind.Rent) { <small>pcm</small> }</p>
+            <h3>@Model.Address</h3>
+            <p class="card-location"><i class="bi bi-geo-alt" aria-hidden="true"></i> @Model.City, @Model.Postcode</p>
+            <div class="card-facts">
+                <span><i class="bi bi-house-door" aria-hidden="true"></i> @Display.Type(Model.Type)</span>
+                <span><i class="bi bi-door-open" aria-hidden="true"></i> @(Model.Bedrooms == 0 ? "Studio" : $"{Model.Bedrooms} bed")</span>
+                <span><i class="bi bi-droplet" aria-hidden="true"></i> @Model.Bathrooms bath</span>
+            </div>
+        </div>
+    </a>
+</article>

@@ -1,0 +1,74 @@
+@model HomePage
+<div class="site-shell home">
+    <section class="hero" aria-labelledby="hero-heading">
+        <div class="hero-copy">
+            <h1 id="hero-heading">Find your next<br class="d-none d-sm-block" /> place to call home.</h1>
+            <p>Explore homes to buy and rent across the UK.</p>
+        </div>
+    </section>
+
+    <form class="home-search" action="/browse" method="get" aria-label="Find properties">
+        <div class="search-tabs" role="group" aria-label="Listing category">
+            @foreach (var section in Enum.GetValues<ListingSection>())
+            {
+                <label class="search-tab">
+                    <input class="visually-hidden" type="radio" name="Section" value="@(section)" checked="@(section == ListingSection.Buy)" />
+                    <span><i class="bi @(section == ListingSection.Buy ? "bi-house-door" : section == ListingSection.Rent ? "bi-key" : "bi-clock-history")" aria-hidden="true"></i> @Display.Section(section)</span>
+                </label>
+            }
+        </div>
+        <div class="search-fields">
+            <div>
+                <label for="home-location">Location</label>
+                <div class="field-icon">
+                    <i class="bi bi-geo-alt" aria-hidden="true"></i>
+                    <input id="home-location" class="form-control" name="Location" maxlength="120" placeholder="City, postcode or street" />
+                </div>
+            </div>
+            <div>
+                <label for="home-type">Property type</label>
+                <select class="form-select" id="home-type" name="Type">
+                    <option value="">Any type</option>
+                    @foreach (var type in Enum.GetValues<PropertyType>())
+                    {
+                        <option value="@type">@Display.Type(type)</option>
+                    }
+                </select>
+            </div>
+            <div>
+                <label for="home-price">Max price</label>
+                <div class="field-icon">
+                    <span aria-hidden="true">£</span>
+                    <input id="home-price" class="form-control" name="MaxPrice" type="number" min="0" max="999999999.99" step="0.01" placeholder="No maximum" />
+                </div>
+            </div>
+            <button class="btn btn-brand search-submit" type="submit"><i class="bi bi-search" aria-hidden="true"></i> Search properties</button>
+        </div>
+    </form>
+
+    @foreach (var group in Model.Groups)
+    {
+        <section class="listing-section" aria-labelledby="group-@group.Section">
+            <div class="section-heading">
+                <div>
+                    <h2 id="group-@group.Section">@group.Title</h2>
+                    <p>@group.Results.Total @(group.Results.Total == 1 ? "property" : "properties")</p>
+                </div>
+                <a class="section-link" href="/browse?section=@group.Section">View all <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+            </div>
+            @if (group.Results.Items.Length == 0)
+            {
+                <div class="empty-state"><i class="bi bi-house-door" aria-hidden="true"></i><p>There are no listings in this section yet.</p></div>
+            }
+            else
+            {
+                <div class="listing-grid">
+                    @foreach (var listing in group.Results.Items)
+                    {
+                        <partial name="_ListingCard" model="listing" />
+                    }
+                </div>
+            }
+        </section>
+    }
+</div>

@@ -1,0 +1,92 @@
+@model BrowsePage
+@{
+    var heading = Model.Filters.Section switch
+    {
+        ListingSection.Buy => "Homes for sale",
+        ListingSection.Rent => "Homes to rent",
+        ListingSection.Archive => "Sold & rented homes",
+        _ => "Browse properties"
+    };
+    ViewData["Title"] = heading;
+}
+<div class="site-shell page-space">
+    <h1 class="page-title">@heading</h1>
+    <form class="filter-panel panel" action="/browse" method="get">
+        <div asp-validation-summary="All" class="form-errors"></div>
+        <div class="row g-3 align-items-end">
+            <div class="col-12 col-md-5">
+                <label for="browse-location" class="form-label">Location</label>
+                <div class="field-icon">
+                    <i class="bi bi-geo-alt" aria-hidden="true"></i>
+                    <input class="form-control" id="browse-location" name="Location" maxlength="120" value="@Model.Filters.Location" placeholder="City, postcode or street" />
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <label for="browse-section" class="form-label">Listing category</label>
+                <select class="form-select" id="browse-section" name="Section">
+                    <option value="">All listings</option>
+                    @foreach (var section in Enum.GetValues<ListingSection>())
+                    {
+                        <option value="@(section)" selected="@(Model.Filters.Section == section)">@Display.Section(section)</option>
+                    }
+                </select>
+            </div>
+            <div class="col-6 col-md-4">
+                <label for="browse-type" class="form-label">Property type</label>
+                <select class="form-select" id="browse-type" name="Type">
+                    <option value="">Any type</option>
+                    @foreach (var type in Enum.GetValues<PropertyType>())
+                    {
+                        <option value="@type" selected="@(Model.Filters.Type == type)">@Display.Type(type)</option>
+                    }
+                </select>
+            </div>
+            <div class="col-6 col-md-2">
+                <label for="browse-min" class="form-label">Min price (£)</label>
+                <input class="form-control" id="browse-min" name="MinPrice" type="number" min="0" max="999999999.99" step="0.01" value="@(Model.Filters.MinPrice?.ToString(System.Globalization.CultureInfo.InvariantCulture))" />
+            </div>
+            <div class="col-6 col-md-2">
+                <label for="browse-max" class="form-label">Max price (£)</label>
+                <input class="form-control" id="browse-max" name="MaxPrice" type="number" min="0" max="999999999.99" step="0.01" value="@(Model.Filters.MaxPrice?.ToString(System.Globalization.CultureInfo.InvariantCulture))" />
+            </div>
+            <div class="col-6 col-md-3">
+                <label for="browse-status" class="form-label">Status</label>
+                <select class="form-select" id="browse-status" name="Status">
+                    <option value="">Any status</option>
+                    @foreach (var status in Enum.GetValues<PropertyStatus>())
+                    {
+                        <option value="@status" selected="@(Model.Filters.Status == status)">@Display.Status(status)</option>
+                    }
+                </select>
+            </div>
+            <div class="col-6 col-md-5 filter-buttons">
+                <button class="btn btn-brand" type="submit"><i class="bi bi-search" aria-hidden="true"></i> Search</button>
+                <a class="btn btn-outline-brand" asp-action="Index">Clear</a>
+            </div>
+        </div>
+    </form>
+
+    @if (Model.Results is { } results)
+    {
+        <p class="result-count" role="status">@results.Total @(results.Total == 1 ? "property" : "properties") found</p>
+        @if (results.Items.Length == 0)
+        {
+            <div class="empty-state"><i class="bi bi-search" aria-hidden="true"></i><p>No properties match this search. Try another location or filter.</p></div>
+        }
+        else
+        {
+            <div class="listing-grid">
+                @foreach (var listing in results.Items)
+                {
+                    <partial name="_ListingCard" model="listing" />
+                }
+            </div>
+        }
+        var pager = new Pager(results.Page, results.PageSize, results.Total, page =>
+        {
+            Model.Filters.Page = page;
+            return "/browse" + PropertyHubClient.Query(Model.Filters);
+        });
+        <partial name="_Pager" model="pager" />
+    }
+</div>

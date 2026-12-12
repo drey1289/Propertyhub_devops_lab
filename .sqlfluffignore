@@ -1,0 +1,2 @@
+# The seed mixes SQL with psql commands and is run against PostgreSQL in CI.
+scripts/seed-demo.sql

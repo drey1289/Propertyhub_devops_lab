@@ -70,7 +70,7 @@ Install Git, the .NET 10 SDK and PostgreSQL 16 or later, including the `psql` cl
    \q
    ```
 
-3. Save the API's connection string using .NET user secrets. Enter the database password when prompted.
+3. Save the database connection string for the API using .NET user secrets. Enter the database password when prompted.
 
    ```powershell
    $dbLogin = Get-Credential -UserName 'propertyhub' -Message 'Enter the local PostgreSQL password'
@@ -94,7 +94,10 @@ Install Git, the .NET 10 SDK and PostgreSQL 16 or later, including the `psql` cl
    psql -X -h localhost -U propertyhub -d propertyhub -f scripts/seed-demo.sql
    ```
 
-   The seed adds any missing demo numbers without duplicating records. A fresh database gets 45 homes for sale, 40 homes to rent, 20 sold and 15 rented. Older samples retain their original statuses and owners. By default the samples are browse-only. To give an owner sample listings to manage, start the apps, register an owner, then run the seed for the first time with `-v demo_owner=owner@example.test`, replacing the example with that account's email. Existing sample listings retain their owner on subsequent runs.
+   The seed adds any missing demo numbers without duplicating records. A fresh database gets 45 homes for sale, 40 homes to rent, 20 sold and 15 rented.
+   Older samples retain their original statuses and owners. By default the samples are browse-only.
+   To give an owner sample listings to manage, start the apps, register an owner, then run the seed for the first time with `-v demo_owner=owner@example.test`, replacing the example with that account's email.
+   Existing sample listings retain their owner on subsequent runs.
 
 5. Start the API and Web app in separate terminals from the repository root. The Worker is optional and runs in a third terminal.
 
@@ -113,7 +116,7 @@ Install Git, the .NET 10 SDK and PostgreSQL 16 or later, including the `psql` cl
 
 ### Try video and demo listings on an existing Windows setup
 
-1. Stop the API and website with `Ctrl+C` in their respective terminals. Switch to the feature branch and pull its changes.
+1. Stop the API and site with `Ctrl+C` in their respective terminals. Switch to the feature branch and pull its changes.
 2. Restore packages with `dotnet restore PropertyHub.slnx`. In the API terminal, confirm your existing connection still points to your local database. Use `Port=5433` in the connection string if your installer selected 5433.
 3. Run `dotnet ef database update --project src/PropertyHub.Api`. This adds video storage beside your existing listings, accounts, and media.
 4. Load the optional demo data. For PostgreSQL 17 on port 5433, PowerShell can run the bundled client directly.
@@ -123,7 +126,7 @@ Install Git, the .NET 10 SDK and PostgreSQL 16 or later, including the `psql` cl
    ```
 
    Enter the password for the `propertyhub` database login when prompted. The demo illustrations are shared across the fictional listings, and 30 listings have short MP4 previews made from their respective photos.
-5. Start the API and website in separate terminals and open [PropertyHub](http://localhost:5080). Sign in as an owner, publish a listing with a photo and an MP4 under 20 MiB, and play it on the property page. Use **Edit** to replace it, then use **Remove the current video** to take it off the listing. On the homepage, use **All**, **Sold**, and **Rented** to check the archive.
+5. Start the API and site in separate terminals and open [PropertyHub](http://localhost:5080). Sign in as an owner, publish a listing with a photo and an MP4 under 20 MiB, and play it on the property page. Use **Edit** to replace it, then use **Remove the current video** to take it off the listing. On the homepage, use **All**, **Sold**, and **Rented** to check the archive.
 
 ### REST API and monitoring
 
@@ -141,7 +144,9 @@ The API listens on `http://localhost:5081` by default. Public reads use `GET`. L
 | `POST /api/properties/{id}/enquiries` | Send a message as a signed-in Seeker. |
 | `GET /api/owner/properties` and `GET /api/owner/enquiries` | List your properties and dashboard counts, or your enquiry inbox. |
 
-Listing writes accept `address`, `city`, `postcode`, `type` (Detached, SemiDetached, Terraced, Flat, Bungalow), `kind` (Sale, Rent), `price`, `status` (Available, UnderOffer, Sold, Rented), `bedrooms`, `bathrooms` and `description`. The API takes optional `newPhotos` (base64 strings for JPEG, PNG or WebP data) and `removePhotoIds` on update. The per-listing limit is five photos of up to 3 MiB each. The Web form accepts ordinary files. Send an optional `newVideo` base64 string to add or replace one MP4 video of up to 20 MiB, or send `removeVideo: true` on update to remove it. Uploads and listing changes save together in PostgreSQL. H.264 MP4 works in most browsers.
+Listing writes accept `address`, `city`, `postcode`, `type` (Detached, SemiDetached, Terraced, Flat, Bungalow), `kind` (Sale, Rent), `price`, `status` (Available, UnderOffer, Sold, Rented), `bedrooms`, `bathrooms` and `description`.
+The API takes optional `newPhotos` (base64 strings for JPEG, PNG or WebP data) and `removePhotoIds` on update. The per-listing limit is five photos of up to 3 MiB each. The Web form accepts ordinary files.
+Send an optional `newVideo` base64 string to add or replace one MP4 video of up to 20 MiB, or send `removeVideo: true` on update to remove it. Uploads and listing changes save together in PostgreSQL. H.264 MP4 works in most browsers.
 
 Both apps expose `GET /health`. The API queries its PostgreSQL listings table and the Web health endpoint checks the API. Healthy checks return HTTP 200 and a failed dependency returns 503. The Web, API and Worker emit structured JSON console logs. API listing and enquiry operations record IDs and status changes to support troubleshooting.
 

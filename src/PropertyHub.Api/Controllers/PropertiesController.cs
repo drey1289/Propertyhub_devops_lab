@@ -168,7 +168,7 @@ public sealed class PropertiesController(PropertyHubDb db, IWebHostEnvironment e
             await db.SaveChangesAsync(ct);
         }
         catch (DbUpdateException exception) when (exception.InnerException is PostgresException
-            { SqlState: PostgresErrorCodes.ForeignKeyViolation })
+        { SqlState: PostgresErrorCodes.ForeignKeyViolation })
         {
             return NotFound();
         }
@@ -233,7 +233,11 @@ public sealed class PropertiesController(PropertyHubDb db, IWebHostEnvironment e
             {
                 photos.Add(new PropertyPhoto
                 {
-                    Id = photoId, PropertyId = id, Position = position++, Data = data, ContentType = contentType
+                    Id = photoId,
+                    PropertyId = id,
+                    Position = position++,
+                    Data = data,
+                    ContentType = contentType
                 });
             }
         }
@@ -282,7 +286,7 @@ public sealed class PropertiesController(PropertyHubDb db, IWebHostEnvironment e
             return false;
         }
         catch (DbUpdateException exception) when (exception.InnerException is PostgresException
-            { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: "PK_Photos" or "PK_Videos" })
+        { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: "PK_Photos" or "PK_Videos" })
         {
             return false;
         }

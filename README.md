@@ -23,7 +23,7 @@ Build → Deploy → Test → Break → Troubleshoot → Fix → Document.
 
 ## PropertyHub Phase 1
 
-PropertyHub is a UK-style listing site for buyers, tenants and landlords. Anyone can browse, filter and view available, under-offer, sold and rented properties. A seeker account can send enquiries. An owner account can publish and manage its own listings, photos, statuses and enquiries through the dashboard.
+PropertyHub is a UK-style listing site for buyers, tenants and landlords. Anyone can browse, filter and view available, under-offer, sold and rented properties. A seeker account can send enquiries. An owner account can publish and manage its own listings, photos, videos, statuses and enquiries through the dashboard.
 
 ### Architecture
 
@@ -40,9 +40,13 @@ Browser → PropertyHub.Web → PropertyHub.Api → PostgreSQL
 | `src/PropertyHub.Worker` | Runs a basic `BackgroundService` in its own process and logs startup and shutdown. |
 | `src/Shared/Contracts.cs` | Request and response types and validation rules compiled into the Web and API projects. |
 | `tests/PropertyHub.Tests` | xUnit tests for listing rules, filtering and upload limits. |
-| `scripts/seed-demo.sql` | Inserts 100 fictional listings with generated photos and deliberately invalid postcodes. |
+| `scripts/seed-demo.sql` | Inserts up to 120 fictional listings with synthetic photos, MP4 previews and deliberately invalid postcodes. |
 | `.config/dotnet-tools.json` | Pins the local `dotnet-ef` tool to the solution's EF Core version. |
 | `appsettings.json` and `Properties/launchSettings.json` | Non-sensitive runtime configuration and local launch URLs. The API accepts its database connection string through .NET user secrets or an environment variable. |
+
+### Run with Docker Compose
+
+Follow the [beginner's Docker setup guide](docs/02-docker-setup.md) to install Docker Desktop, start PropertyHub, load demo listings and verify the services. The default website address is [http://localhost:8080](http://localhost:8080).
 
 ### Run on Windows 11
 
@@ -94,7 +98,7 @@ Install Git, the .NET 10 SDK and PostgreSQL 16 or later, including the `psql` cl
    psql -X -h localhost -U propertyhub -d propertyhub -f scripts/seed-demo.sql
    ```
 
-   The seed can be rerun without duplicating records. By default the samples are browse-only. To give an owner sample listings to manage, start the apps, register an owner, then run the seed for the first time with `-v demo_owner=owner@example.test`, replacing the example with that account's email. Existing sample listings retain their owner on subsequent runs.
+   The seed adds any missing demo numbers without duplicating records. A fresh database gets 45 homes for sale, 40 homes to rent, 20 sold and 15 rented. Older samples retain their original statuses and owners. By default the samples are browse-only. To give an owner sample listings to manage, start the apps, register an owner, then run the seed for the first time with `-v demo_owner=owner@example.test`, replacing the example with that account's email. Existing sample listings retain their owner on subsequent runs.
 
 5. Start the API and Web app in separate terminals from the repository root. The Worker is optional and runs in a third terminal.
 
@@ -111,6 +115,20 @@ Install Git, the .NET 10 SDK and PostgreSQL 16 or later, including the `psql` cl
 
    Open [PropertyHub](http://localhost:5080). Register an Owner to publish a listing, and use a separate Seeker account to send an enquiry from its detail page. Return to the Owner dashboard to see it. Register a second Owner to practise verifying that ownership is enforced.
 
+### Try video and demo listings on an existing Windows setup
+
+1. Stop the API and website with `Ctrl+C` in their respective terminals. Switch to the feature branch and pull its changes.
+2. Restore packages with `dotnet restore PropertyHub.slnx`. In the API terminal, confirm your existing connection still points to your local database. Use `Port=5433` in the connection string if your installer selected 5433.
+3. Run `dotnet ef database update --project src/PropertyHub.Api`. This adds video storage beside your existing listings, accounts, and media.
+4. Load the optional demo data. For PostgreSQL 17 on port 5433, PowerShell can run the bundled client directly.
+
+   ```powershell
+   & "$env:ProgramFiles\PostgreSQL\17\bin\psql.exe" -h localhost -p 5433 -U propertyhub -d propertyhub -f scripts/seed-demo.sql
+   ```
+
+   Enter the password for the `propertyhub` database login when prompted. The demo illustrations are shared across the fictional listings, and 30 listings have short MP4 previews made from their respective photos.
+5. Start the API and website in separate terminals and open [PropertyHub](http://localhost:5080). Sign in as an owner, publish a listing with a photo and an MP4 under 20 MiB, and play it on the property page. Use **Edit** to replace it, then use **Remove the current video** to take it off the listing. On the homepage, use **All**, **Sold**, and **Rented** to check the archive.
+
 ### REST API and monitoring
 
 The API listens on `http://localhost:5081` by default. Public reads use `GET`. Listing changes require an Owner bearer token issued by `POST /api/account/login`. Register with `POST /api/account/register` and a role of `Seeker` or `Owner`. The Web app keeps the token in its ASP.NET Core protected session cookie and forwards it server-side.
@@ -120,13 +138,14 @@ The API listens on `http://localhost:5081` by default. Public reads use `GET`. L
 | `GET /api/properties` | Public search. Supports `location`, `section` (Buy, Rent, Archive), `minPrice`, `maxPrice`, `type`, `status`, `page` and `pageSize`. Sale prices and monthly rents are GBP. |
 | `GET /api/properties/{id}` | Public listing details and photo IDs. |
 | `POST /api/properties` | Create an owned listing from JSON. |
-| `PUT /api/properties/{id}` | Update your listing, status and photos from JSON. |
-| `DELETE /api/properties/{id}` | Delete your listing along with its photos and enquiries. |
+| `PUT /api/properties/{id}` | Update your listing, status and media from JSON. |
+| `DELETE /api/properties/{id}` | Delete your listing along with its photos, video and enquiries. |
 | `GET /api/properties/{id}/photos/{photoId}` | Fetch a public listing photo. |
+| `GET /api/properties/{id}/video` | Play the public MP4 video, with byte ranges for seeking. |
 | `POST /api/properties/{id}/enquiries` | Send a message as a signed-in Seeker. |
 | `GET /api/owner/properties` and `GET /api/owner/enquiries` | List your properties and dashboard counts, or your enquiry inbox. |
 
-Listing writes accept `address`, `city`, `postcode`, `type` (Detached, SemiDetached, Terraced, Flat, Bungalow), `kind` (Sale, Rent), `price`, `status` (Available, UnderOffer, Sold, Rented), `bedrooms`, `bathrooms` and `description`. The API takes optional `newPhotos` (base64 strings for JPEG, PNG or WebP data) and `removePhotoIds` on update. The per-listing limit is five photos of up to 3 MiB each. The Web form accepts ordinary files.
+Listing writes accept `address`, `city`, `postcode`, `type` (Detached, SemiDetached, Terraced, Flat, Bungalow), `kind` (Sale, Rent), `price`, `status` (Available, UnderOffer, Sold, Rented), `bedrooms`, `bathrooms` and `description`. The API takes optional `newPhotos` (base64 strings for JPEG, PNG or WebP data) and `removePhotoIds` on update. The per-listing limit is five photos of up to 3 MiB each. The Web form accepts ordinary files. Send an optional `newVideo` base64 string to add or replace one MP4 video of up to 20 MiB, or send `removeVideo: true` on update to remove it. Uploads and listing changes save together in PostgreSQL. H.264 MP4 works in most browsers.
 
 Both apps expose `GET /health`. The API queries its PostgreSQL listings table and the Web health endpoint checks the API. Healthy checks return HTTP 200 and a failed dependency returns 503. The Web, API and Worker emit structured JSON console logs. API listing and enquiry operations record IDs and status changes to support troubleshooting.
 
@@ -154,4 +173,4 @@ For a local recovery exercise, stop PostgreSQL, observe the health responses and
 
 ### Later phases
 
-Each executable has its own process and configuration. The split gives later labs clear places to add Docker, GitHub Actions, Linux service deployment, Azure migration and Terraform. Health endpoints and the public REST API provide starting points for Prometheus/Grafana and k6. Microsoft Fabric can use a later data extraction path for finance pipelines. These integrations are future phases.
+Each executable has its own process and configuration. The split gives later labs clear places to add GitHub Actions, Linux service deployment, Azure migration and Terraform. Health endpoints and the public REST API provide starting points for Prometheus/Grafana and k6. Microsoft Fabric can use a later data extraction path for finance pipelines. These integrations are future phases.

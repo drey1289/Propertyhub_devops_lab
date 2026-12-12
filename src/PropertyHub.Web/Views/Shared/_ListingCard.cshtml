@@ -11,6 +11,10 @@
                 <div class="photo-placeholder"><i class="bi bi-house-door" aria-hidden="true"></i></div>
             }
             <span class="status-pill status-@Model.Status.ToString().ToLowerInvariant()">@Display.Status(Model.Status)</span>
+            @if (Model.HasVideo)
+            {
+                <span class="video-pill"><i class="bi bi-play-circle" aria-hidden="true"></i> Video tour</span>
+            }
         </div>
         <div class="card-copy">
             <p class="card-price">@Display.Price(Model.Price) @if (Model.Kind == ListingKind.Rent) { <small>pcm</small> }</p>

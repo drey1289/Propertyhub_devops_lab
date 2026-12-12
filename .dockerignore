@@ -1,0 +1,11 @@
+**
+!.config/
+!.config/dotnet-tools.json
+!src/
+!src/**
+**/bin
+**/obj
+**/.env
+**/.env.*
+**/appsettings.Local.json
+**/*.user

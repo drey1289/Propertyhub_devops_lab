@@ -13,11 +13,15 @@ public enum ListingKind { Sale, Rent }
 public enum PropertyStatus { Available, UnderOffer, Sold, Rented }
 public enum ListingSection { Buy, Rent, Archive }
 
-public static class PhotoLimits
+public static class ListingMediaLimits
 {
-    public const int Count = 5;
-    public const int Bytes = 3 * 1024 * 1024;
-    public const int RequestBytes = 22 * 1024 * 1024;
+    public const int PhotoCount = 5;
+    public const int PhotoBytes = 3 * 1024 * 1024;
+    public const int VideoMiB = 20;
+    public const int VideoBytes = VideoMiB * 1024 * 1024;
+
+    // Allows Base64 encoding of five photos and one video in a single API request.
+    public const int RequestBytes = 48 * 1024 * 1024;
 }
 
 public sealed class PropertyInput : IValidatableObject
@@ -52,11 +56,16 @@ public sealed class PropertyInput : IValidatableObject
     [StringLength(3000)]
     public string? Description { get; set; }
 
-    [MaxLength(PhotoLimits.Count)]
+    [MaxLength(ListingMediaLimits.PhotoCount)]
     public byte[][]? NewPhotos { get; set; }
 
-    [MaxLength(PhotoLimits.Count)]
+    [MaxLength(ListingMediaLimits.PhotoCount)]
     public Guid[]? RemovePhotoIds { get; set; }
+
+    [MaxLength(ListingMediaLimits.VideoBytes)]
+    public byte[]? NewVideo { get; set; }
+
+    public bool RemoveVideo { get; set; }
 
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
@@ -65,6 +74,9 @@ public sealed class PropertyInput : IValidatableObject
         {
             yield return new("Choose a status that matches the listing type.", [nameof(Status)]);
         }
+
+        if (RemoveVideo && NewVideo is not null)
+            yield return new("Choose either to replace or remove the video.", [nameof(NewVideo), nameof(RemoveVideo)]);
 
         if (decimal.Round(Price, 2) != Price)
             yield return new("Enter a price with up to two decimal places.", [nameof(Price)]);
@@ -106,7 +118,7 @@ public sealed class PropertyFilters : IValidatableObject
 
 public sealed record PropertySummary(Guid Id, string Address, string City, string Postcode,
     PropertyType Type, ListingKind Kind, decimal Price, PropertyStatus Status, DateTimeOffset CreatedAt,
-    int Bedrooms, int Bathrooms, int? DemoImage, Guid? CoverPhotoId);
+    int Bedrooms, int Bathrooms, int? DemoImage, Guid? CoverPhotoId, bool HasVideo);
 
 public sealed record PropertyDetail(PropertySummary Listing, string? Description, Guid[] PhotoIds, bool CanEnquire);
 public sealed record PropertyPage(PropertySummary[] Items, int Total, int Page, int PageSize);

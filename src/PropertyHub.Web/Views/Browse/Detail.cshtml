@@ -34,6 +34,16 @@
     {
         <div class="photo-placeholder detail-placeholder"><i class="bi bi-house-door" aria-hidden="true"></i> No photos uploaded</div>
     }
+    @if (listing.HasVideo)
+    {
+        <section class="panel video-section" aria-labelledby="video-heading">
+            <h2 id="video-heading">Video tour</h2>
+            <video class="property-video" src="/properties/@listing.Id/video" poster="@Display.Image(listing)"
+                   controls playsinline preload="none" aria-labelledby="video-heading">
+                <a href="/properties/@listing.Id/video">Open the property video</a>
+            </video>
+        </section>
+    }
     <div class="detail-columns">
         <section class="panel">
             <h2>About this property</h2>

@@ -10,6 +10,7 @@ public sealed class PropertyHubDb(DbContextOptions<PropertyHubDb> options) : Ide
 {
     public DbSet<Property> Properties => Set<Property>();
     public DbSet<PropertyPhoto> Photos => Set<PropertyPhoto>();
+    public DbSet<PropertyVideo> Videos => Set<PropertyVideo>();
     public DbSet<PropertyEnquiry> Enquiries => Set<PropertyEnquiry>();
 
     protected override void OnModelCreating(ModelBuilder model)
@@ -49,6 +50,13 @@ public sealed class PropertyHubDb(DbContextOptions<PropertyHubDb> options) : Ide
         {
             photo.Property(item => item.ContentType).HasMaxLength(20);
             photo.HasIndex(item => new { item.PropertyId, item.Position });
+        });
+
+        model.Entity<PropertyVideo>(video =>
+        {
+            video.HasKey(item => item.PropertyId);
+            video.HasOne<Property>().WithOne(item => item.Video).HasForeignKey<PropertyVideo>(item => item.PropertyId)
+                .OnDelete(DeleteBehavior.Cascade);
         });
 
         model.Entity<PropertyEnquiry>(enquiry =>

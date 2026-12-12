@@ -22,8 +22,10 @@ public sealed class Property
     public string? Description { get; set; }
     public int? DemoNumber { get; set; }
     public int? DemoImage { get; set; }
+    public int? DemoVideo { get; set; }
     public uint Version { get; set; }
     public List<PropertyPhoto> Photos { get; set; } = [];
+    public PropertyVideo? Video { get; set; }
 }
 
 public sealed class PropertyPhoto
@@ -32,6 +34,12 @@ public sealed class PropertyPhoto
     public Guid PropertyId { get; set; }
     public int Position { get; set; }
     public string ContentType { get; set; } = "";
+    public byte[] Data { get; set; } = [];
+}
+
+public sealed class PropertyVideo
+{
+    public Guid PropertyId { get; set; }
     public byte[] Data { get; set; } = [];
 }
 

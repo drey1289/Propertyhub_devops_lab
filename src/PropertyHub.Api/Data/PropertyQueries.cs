@@ -9,7 +9,8 @@ public static class PropertyQueries
     public static readonly Expression<Func<Property, PropertySummary>> Summary = item =>
         new(item.Id, item.Address, item.City, item.Postcode, item.Type, item.Kind, item.Price,
             item.Status, item.CreatedAt, item.Bedrooms, item.Bathrooms, item.DemoImage,
-            item.Photos.OrderBy(photo => photo.Position).Select(photo => (Guid?)photo.Id).FirstOrDefault());
+            item.Photos.OrderBy(photo => photo.Position).Select(photo => (Guid?)photo.Id).FirstOrDefault(),
+            item.Video != null || item.DemoVideo != null);
 
     public static IQueryable<Property> Filter(IQueryable<Property> query, PropertyFilters filter)
     {
@@ -50,7 +51,7 @@ public static class PropertyQueries
 
     public static string? PhotoContentType(byte[]? data)
     {
-        if (data is not { Length: >= 16 and <= PhotoLimits.Bytes })
+        if (data is not { Length: >= 16 and <= ListingMediaLimits.PhotoBytes })
             return null;
 
         var bytes = data.AsSpan();

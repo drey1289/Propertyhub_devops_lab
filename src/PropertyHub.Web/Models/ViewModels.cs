@@ -4,7 +4,7 @@ using PropertyHub.Contracts;
 namespace PropertyHub.Web.Models;
 
 public sealed record ListingGroup(ListingSection Section, string Title, PropertyPage Results);
-public sealed record HomePage(ListingGroup[] Groups);
+public sealed record HomePage(ListingGroup[] Groups, PropertyStatus? ArchiveStatus);
 public sealed record BrowsePage(PropertyFilters Filters, PropertyPage? Results);
 public sealed record DetailPage(PropertyDetail Property, EnquiryInput Enquiry);
 public sealed record OwnerPage(OwnerDashboard Dashboard);
@@ -16,6 +16,9 @@ public sealed class PropertyForm
     public List<IFormFile> Files { get; set; } = [];
     public Guid[] RemovePhotoIds { get; set; } = [];
     public Guid[] ExistingPhotos { get; set; } = [];
+    public IFormFile? VideoFile { get; set; }
+    public bool RemoveVideo { get; set; }
+    public bool HasVideo { get; set; }
 }
 
 public sealed record Pager(int Page, int PageSize, int Total, Func<int, string> PageUrl)
@@ -43,5 +46,5 @@ public static class Display
 
     public static string? Image(PropertySummary listing) =>
         listing.CoverPhotoId is { } photo ? $"/properties/{listing.Id}/photos/{photo}" :
-        listing.DemoImage is >= 0 and <= 5 ? $"/images/listing-{listing.DemoImage}.webp" : null;
+        listing.DemoImage is >= 0 and <= 11 ? $"/images/listing-{listing.DemoImage}.webp" : null;
 }

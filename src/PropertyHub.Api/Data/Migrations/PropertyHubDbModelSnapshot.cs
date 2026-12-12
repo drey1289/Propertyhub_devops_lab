@@ -265,6 +265,9 @@ namespace PropertyHub.Api.Data.Migrations
                     b.Property<int?>("DemoNumber")
                         .HasColumnType("integer");
 
+                    b.Property<int?>("DemoVideo")
+                        .HasColumnType("integer");
+
                     b.Property<string>("Description")
                         .HasMaxLength(3000)
                         .HasColumnType("character varying(3000)");
@@ -384,6 +387,20 @@ namespace PropertyHub.Api.Data.Migrations
                     b.ToTable("Photos");
                 });
 
+            modelBuilder.Entity("PropertyHub.Api.Data.PropertyVideo", b =>
+                {
+                    b.Property<Guid>("PropertyId")
+                        .HasColumnType("uuid");
+
+                    b.Property<byte[]>("Data")
+                        .IsRequired()
+                        .HasColumnType("bytea");
+
+                    b.HasKey("PropertyId");
+
+                    b.ToTable("Videos");
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
                 {
                     b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole", null)
@@ -465,9 +482,20 @@ namespace PropertyHub.Api.Data.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("PropertyHub.Api.Data.PropertyVideo", b =>
+                {
+                    b.HasOne("PropertyHub.Api.Data.Property", null)
+                        .WithOne("Video")
+                        .HasForeignKey("PropertyHub.Api.Data.PropertyVideo", "PropertyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("PropertyHub.Api.Data.Property", b =>
                 {
                     b.Navigation("Photos");
+
+                    b.Navigation("Video");
                 });
 #pragma warning restore 612, 618
         }

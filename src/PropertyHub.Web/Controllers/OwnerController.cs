@@ -25,7 +25,7 @@ public sealed class OwnerController(PropertyHubClient api) : Controller
     [HttpGet("new")]
     public IActionResult Create() => View("Edit", new PropertyForm());
 
-    [HttpPost("new"), RequestSizeLimit(PhotoLimits.RequestBytes)]
+    [HttpPost("new"), RequestSizeLimit(ListingMediaLimits.RequestBytes)]
     public Task<IActionResult> Create(PropertyForm form, CancellationToken ct) => Save(null, form, ct);
 
     [HttpGet("{id:guid}/edit")]
@@ -37,6 +37,7 @@ public sealed class OwnerController(PropertyHubClient api) : Controller
         {
             Id = id,
             ExistingPhotos = detail.PhotoIds,
+            HasVideo = listing.HasVideo,
             Input = new PropertyInput
             {
                 Address = listing.Address,
@@ -53,7 +54,7 @@ public sealed class OwnerController(PropertyHubClient api) : Controller
         });
     }
 
-    [HttpPost("{id:guid}/edit"), RequestSizeLimit(PhotoLimits.RequestBytes)]
+    [HttpPost("{id:guid}/edit"), RequestSizeLimit(ListingMediaLimits.RequestBytes)]
     public Task<IActionResult> Edit(Guid id, PropertyForm form, CancellationToken ct) => Save(id, form, ct);
 
     [HttpGet("{id:guid}/delete")]
@@ -78,52 +79,67 @@ public sealed class OwnerController(PropertyHubClient api) : Controller
     private async Task<IActionResult> Save(Guid? id, PropertyForm form, CancellationToken ct)
     {
         form.Id = id;
-        form.Input.RemovePhotoIds = id.HasValue ? form.RemovePhotoIds : [];
+        ValidateFiles(form);
         if (ModelState.IsValid)
         {
-            var photos = await ReadPhotos(form.Files, ct);
-            if (photos is not null)
-            {
-                form.Input.NewPhotos = photos;
-                try
-                {
-                    var token = await AccessToken();
-                    if (id is { } listingId)
-                        await api.WriteAsync(HttpMethod.Put, $"api/properties/{listingId}", form.Input, ct, token);
-                    else
-                        await api.WriteAsync(HttpMethod.Post, "api/properties", form.Input, ct, token);
+            form.Input.RemovePhotoIds = id.HasValue ? form.RemovePhotoIds : [];
+            form.Input.RemoveVideo = id.HasValue && form.RemoveVideo;
+            var photos = new List<byte[]>(form.Files.Count);
+            foreach (var file in form.Files)
+                photos.Add(await ReadFileAsync(file, ct));
+            form.Input.NewPhotos = photos.ToArray();
+            form.Input.NewVideo = form.VideoFile is { } upload ? await ReadFileAsync(upload, ct) : null;
 
-                    TempData["Notice"] = id.HasValue ? "Your changes were saved." : "Your listing was published.";
-                    return RedirectToAction(nameof(Index));
-                }
-                catch (ApiException exception) when (exception.IsFormError)
-                {
-                    foreach (var error in exception.Errors.DefaultIfEmpty("The listing could not be saved. Please try again."))
-                        ModelState.AddModelError("", error);
-                }
+            try
+            {
+                var token = await AccessToken();
+                if (id is { } listingId)
+                    await api.WriteAsync(HttpMethod.Put, $"api/properties/{listingId}", form.Input, ct, token);
+                else
+                    await api.WriteAsync(HttpMethod.Post, "api/properties", form.Input, ct, token);
+
+                TempData["Notice"] = id.HasValue ? "Your changes were saved." : "Your listing was published.";
+                return RedirectToAction(nameof(Index));
+            }
+            catch (ApiException exception) when (exception.IsFormError)
+            {
+                foreach (var error in exception.Errors.DefaultIfEmpty("The listing could not be saved. Please try again."))
+                    ModelState.AddModelError("", error);
             }
         }
 
-        form.ExistingPhotos = id is { } ownedId ? (await OwnedProperty(ownedId, ct)).PhotoIds : [];
+        if (id is { } ownedId)
+        {
+            var detail = await OwnedProperty(ownedId, ct);
+            form.ExistingPhotos = detail.PhotoIds;
+            form.HasVideo = detail.Listing.HasVideo;
+        }
         return View("Edit", form);
     }
 
-    private async Task<byte[][]?> ReadPhotos(List<IFormFile> files, CancellationToken ct)
+    private void ValidateFiles(PropertyForm form)
     {
-        if (files.Count > PhotoLimits.Count || files.Any(file => file.Length is 0 or > PhotoLimits.Bytes))
-        {
+        if (form.Files.Count > ListingMediaLimits.PhotoCount || form.Files.Any(file => file.Length is 0 or > ListingMediaLimits.PhotoBytes))
             ModelState.AddModelError(nameof(PropertyForm.Files), "Choose up to five photos of 3 MiB or less each.");
-            return null;
-        }
 
-        var photos = new List<byte[]>();
-        foreach (var file in files)
+        if (form.VideoFile is { } video)
         {
-            using var buffer = new MemoryStream((int)file.Length);
-            await file.CopyToAsync(buffer, ct);
-            photos.Add(buffer.ToArray());
+            if (video.Length is 0 or > ListingMediaLimits.VideoBytes ||
+                !string.Equals(Path.GetExtension(video.FileName), ".mp4", StringComparison.OrdinalIgnoreCase))
+            {
+                ModelState.AddModelError(nameof(PropertyForm.VideoFile),
+                    $"Choose one MP4 video of up to {ListingMediaLimits.VideoMiB} MiB.");
+            }
+            if (form.RemoveVideo)
+                ModelState.AddModelError(nameof(PropertyForm.VideoFile), "Choose either to replace or remove the video.");
         }
-        return photos.ToArray();
+    }
+
+    private static async Task<byte[]> ReadFileAsync(IFormFile file, CancellationToken ct)
+    {
+        using var buffer = new MemoryStream((int)file.Length);
+        await file.CopyToAsync(buffer, ct);
+        return buffer.ToArray();
     }
 
     private async Task<PropertyDetail> OwnedProperty(Guid id, CancellationToken ct) =>

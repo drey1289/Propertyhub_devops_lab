@@ -1,0 +1,10 @@
+{
+  "threshold": 0,
+  "reporters": ["consoleFull"],
+  "ignore": [
+    "**/__snapshots__/**",
+    "**/Data/Migrations/*.Designer.cs",
+    "**/Data/Migrations/*ModelSnapshot.cs"
+  ],
+  "absolute": true
+}

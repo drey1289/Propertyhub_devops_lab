@@ -9,6 +9,7 @@
 
   <ItemGroup>
     <Compile Include="../Shared/Contracts.cs" Link="Contracts/Contracts.cs" />
+    <Content Include="DemoVideos/*.mp4" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

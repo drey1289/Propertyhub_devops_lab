@@ -1,29 +1,85 @@
-# This workflow executes several linters on changed files based on languages used in your code base whenever
-# you push a code or open a pull request.
-#
-# You can adjust the behavior by modifying this file.
-# For more information, see:
-# https://github.com/github/super-linter
+---
 name: Lint Code Base
 
 on:
   push:
-    branches: [ "main" ]
+    branches: ["main"]
   pull_request:
-    branches: [ "main" ]
+    branches: ["main"]
+
+permissions:
+  contents: read
+
 jobs:
   run-lint:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
-          # Full git history is needed to get a proper list of changed files within `super-linter`
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Lint Code Base
         uses: github/super-linter@v4
         env:
           VALIDATE_ALL_CODEBASE: false
-          DEFAULT_BRANCH: "main"
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DEFAULT_BRANCH: main
+          MULTI_STATUS: false
+          # The SDK in this linter predates the C# syntax used by the app.
+          VALIDATE_CSHARP: false
+
+  verify-dotnet:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: propertyhub
+          POSTGRES_USER: propertyhub
+          POSTGRES_PASSWORD: propertyhub-ci
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U propertyhub -d propertyhub"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Restore packages
+        run: dotnet restore PropertyHub.slnx
+
+      - name: Verify C# formatting
+        run: >-
+          dotnet format whitespace PropertyHub.slnx
+          --verify-no-changes --no-restore
+
+      - name: Build and test
+        run: |
+          dotnet build PropertyHub.slnx --no-restore
+          dotnet test PropertyHub.slnx --no-build
+
+      - name: Check PostgreSQL migrations and demo seed
+        env:
+          PGHOST: "127.0.0.1"
+          PGPORT: "${{ job.services.postgres.ports['5432'] }}"
+          PGDATABASE: propertyhub
+          PGUSER: propertyhub
+          PGPASSWORD: propertyhub-ci
+        run: |
+          connection="Host=$PGHOST;Port=$PGPORT;Database=$PGDATABASE"
+          connection="$connection;Username=$PGUSER;Password=$PGPASSWORD"
+          export ConnectionStrings__PropertyHub="$connection"
+          dotnet tool restore
+          dotnet ef database update --project src/PropertyHub.Api --no-build
+          psql -X -v ON_ERROR_STOP=1 -f scripts/seed-demo.sql

@@ -1,0 +1,72 @@
+name: propertyhub
+
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: propertyhub
+      POSTGRES_USER: propertyhub
+      POSTGRES_PASSWORD: "${PROPERTYHUB_DB_PASSWORD:?Generate a password in .env using docs/02-docker-setup.md}"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "propertyhub", "-d", "propertyhub"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+  migrate:
+    build:
+      context: .
+      target: migrate
+    environment: &api_database
+      ConnectionStrings__PropertyHub: "Host=db;Port=5432;Database=propertyhub;Username=propertyhub;Password=${PROPERTYHUB_DB_PASSWORD:?Generate a password in .env using docs/02-docker-setup.md}"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    build:
+      context: .
+      target: api
+    environment: *api_database
+    ports:
+      - "127.0.0.1:${PROPERTYHUB_API_PORT:-8081}:8080"
+    volumes:
+      - api_keys:/home/app/.aspnet/DataProtection-Keys
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck: &app_health
+      test: ["CMD", "curl", "--fail", "--silent", "--show-error", "http://127.0.0.1:8080/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+  web:
+    build:
+      context: .
+      target: web
+    environment:
+      PropertyHubApi__BaseUrl: http://api:8080/
+    ports:
+      - "127.0.0.1:${PROPERTYHUB_WEB_PORT:-8080}:8080"
+    volumes:
+      - web_keys:/home/app/.aspnet/DataProtection-Keys
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck: *app_health
+
+  worker:
+    profiles: ["worker"]
+    build:
+      context: .
+      target: worker
+
+volumes:
+  postgres_data:
+  api_keys:
+  web_keys:

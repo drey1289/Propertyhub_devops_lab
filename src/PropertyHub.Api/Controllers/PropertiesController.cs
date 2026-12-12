@@ -33,13 +33,16 @@ public sealed class PropertiesController(PropertyHubDb db, IWebHostEnvironment e
             {
                 item.Description,
                 item.OwnerId,
+                item.Details,
+                item.DemoNumber,
                 Photos = item.Photos.OrderBy(photo => photo.Position).Select(photo => photo.Id).ToArray()
             }).SingleOrDefaultAsync(ct);
         if (details is null)
             return NotFound();
 
         return new PropertyDetail(listing, details.Description, details.Photos,
-            details.OwnerId is not null && listing.Status is PropertyStatus.Available or PropertyStatus.UnderOffer);
+            details.OwnerId is not null && listing.Status is PropertyStatus.Available or PropertyStatus.UnderOffer,
+            details.Details, details.DemoNumber.HasValue);
     }
 
     [HttpGet("{id:guid}/photos/{photoId:guid}")]
@@ -149,10 +152,17 @@ public sealed class PropertiesController(PropertyHubDb db, IWebHostEnvironment e
         if (property.OwnerId is null || property.Status is PropertyStatus.Sold or PropertyStatus.Rented)
             return Conflict(new ProblemDetails { Title = "This listing is closed to enquiries." });
 
-        if (input.Message.Trim().Length < 10)
+        var request = input.Request;
+        if (request is not null)
         {
-            ModelState.AddModelError(nameof(input.Message), "Enter at least 10 characters.");
-            return ValidationProblem(ModelState);
+            if (property.Kind == ListingKind.Rent)
+                request.BuyingPosition = null;
+            else
+            {
+                request.Occupants = null;
+                request.TenancyMonths = null;
+                request.HasPets = null;
+            }
         }
 
         var enquiry = new PropertyEnquiry
@@ -160,7 +170,8 @@ public sealed class PropertiesController(PropertyHubDb db, IWebHostEnvironment e
             PropertyId = id,
             Name = input.Name.Trim(),
             Email = User.FindFirstValue(ClaimTypes.Email)!,
-            Message = input.Message.Trim()
+            Message = input.Message?.Trim() ?? "",
+            Request = request
         };
         db.Enquiries.Add(enquiry);
         try
@@ -168,7 +179,7 @@ public sealed class PropertiesController(PropertyHubDb db, IWebHostEnvironment e
             await db.SaveChangesAsync(ct);
         }
         catch (DbUpdateException exception) when (exception.InnerException is PostgresException
-            { SqlState: PostgresErrorCodes.ForeignKeyViolation })
+        { SqlState: PostgresErrorCodes.ForeignKeyViolation })
         {
             return NotFound();
         }
@@ -198,7 +209,7 @@ public sealed class PropertiesController(PropertyHubDb db, IWebHostEnvironment e
         var items = await query.OrderByDescending(item => item.CreatedAt).ThenBy(item => item.Id)
             .Skip((filters.Page - 1) * filters.PageSize).Take(filters.PageSize)
             .Select(item => new EnquirySummary(item.Id, item.PropertyId, item.Property.Address, item.Name,
-                item.Email, item.Message, item.CreatedAt)).ToArrayAsync(ct);
+                item.Email, item.Message, item.CreatedAt, item.Request)).ToArrayAsync(ct);
         return new(items, total, filters.Page, filters.PageSize);
     }
 
@@ -233,7 +244,11 @@ public sealed class PropertiesController(PropertyHubDb db, IWebHostEnvironment e
             {
                 photos.Add(new PropertyPhoto
                 {
-                    Id = photoId, PropertyId = id, Position = position++, Data = data, ContentType = contentType
+                    Id = photoId,
+                    PropertyId = id,
+                    Position = position++,
+                    Data = data,
+                    ContentType = contentType
                 });
             }
         }
@@ -282,7 +297,7 @@ public sealed class PropertiesController(PropertyHubDb db, IWebHostEnvironment e
             return false;
         }
         catch (DbUpdateException exception) when (exception.InnerException is PostgresException
-            { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: "PK_Photos" or "PK_Videos" })
+        { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: "PK_Photos" or "PK_Videos" })
         {
             return false;
         }
@@ -300,6 +315,8 @@ public sealed class PropertiesController(PropertyHubDb db, IWebHostEnvironment e
         property.Bedrooms = input.Bedrooms;
         property.Bathrooms = input.Bathrooms;
         property.Description = input.Description?.Trim();
+        if (input.Details is not null)
+            property.Details = input.Details;
         property.UpdatedAt = DateTimeOffset.UtcNow;
     }
 }

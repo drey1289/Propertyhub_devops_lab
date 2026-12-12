@@ -20,6 +20,7 @@ public sealed class Property
     public int Bedrooms { get; set; }
     public int Bathrooms { get; set; }
     public string? Description { get; set; }
+    public ListingDetails? Details { get; set; }
     public int? DemoNumber { get; set; }
     public int? DemoImage { get; set; }
     public int? DemoVideo { get; set; }
@@ -51,5 +52,6 @@ public sealed class PropertyEnquiry
     public string Name { get; set; } = "";
     public string Email { get; set; } = "";
     public string Message { get; set; } = "";
+    public EnquiryPreferences? Request { get; set; }
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
 }

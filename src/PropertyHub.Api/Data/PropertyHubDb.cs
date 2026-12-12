@@ -38,6 +38,15 @@ public sealed class PropertyHubDb(DbContextOptions<PropertyHubDb> options) : Ide
             property.Property(item => item.Type).HasConversion<string>().HasMaxLength(24);
             property.Property(item => item.Kind).HasConversion<string>().HasMaxLength(8);
             property.Property(item => item.Status).HasConversion<string>().HasMaxLength(16);
+            property.OwnsOne(item => item.Details, details =>
+            {
+                details.ToJson();
+                details.Property(item => item.Furnishing).HasConversion<string>();
+                details.Property(item => item.Tenure).HasConversion<string>();
+                details.Property(item => item.CouncilTax).HasConversion<string>();
+                details.Property(item => item.EnergyRating).HasConversion<string>();
+                details.Property(item => item.ContactRole).HasConversion<string>();
+            });
             property.Property(item => item.Version).IsRowVersion();
             property.HasIndex(item => new { item.Kind, item.Status, item.CreatedAt });
             property.HasIndex(item => new { item.OwnerId, item.CreatedAt });
@@ -64,6 +73,11 @@ public sealed class PropertyHubDb(DbContextOptions<PropertyHubDb> options) : Ide
             enquiry.Property(item => item.Name).HasMaxLength(100);
             enquiry.Property(item => item.Email).HasMaxLength(254);
             enquiry.Property(item => item.Message).HasMaxLength(2000);
+            enquiry.OwnsOne(item => item.Request, request =>
+            {
+                request.ToJson();
+                request.Property(item => item.BuyingPosition).HasConversion<string>();
+            });
             enquiry.HasIndex(item => new { item.PropertyId, item.CreatedAt });
         });
     }

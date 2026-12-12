@@ -8,6 +8,7 @@
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/lib/bootstrap-icons/bootstrap-icons.min.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/listings.css" asp-append-version="true" />
 </head>
 <body>
     <a class="visually-hidden-focusable skip-link" href="#main">Skip to content</a>
@@ -59,13 +60,58 @@
     </main>
 
     <footer class="site-footer">
-        <div class="site-shell footer-inner">
-            <a class="wordmark" asp-controller="Home" asp-action="Index">
-                <span class="brand-mark"><i class="bi bi-house-door-fill" aria-hidden="true"></i></span>
-                <span>Property<span class="brand-accent">Hub</span></span>
-            </a>
-            <p>UK property listings · DevOps learning project</p>
-            <a href="/browse">Browse properties <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
+        <div class="site-shell footer-directory">
+            <div class="footer-brand">
+                <a class="wordmark" asp-controller="Home" asp-action="Index">
+                    <span class="brand-mark"><i class="bi bi-house-door-fill" aria-hidden="true"></i></span>
+                    <span>Property<span class="brand-accent">Hub</span></span>
+                </a>
+                <p>Find a home to buy or rent in the UK.</p>
+            </div>
+            <nav aria-label="Search properties">
+                <h2>Find a property</h2>
+                <ul>
+                    <li><a asp-controller="Browse" asp-action="Index" asp-route-section="Buy">Homes for sale</a></li>
+                    <li><a asp-controller="Browse" asp-action="Index" asp-route-section="Rent">Homes to rent</a></li>
+                    <li><a asp-controller="Browse" asp-action="Index" asp-route-section="Archive" asp-route-status="Sold">Sold homes</a></li>
+                    <li><a asp-controller="Browse" asp-action="Index" asp-route-section="Archive" asp-route-status="Rented">Rented homes</a></li>
+                </ul>
+            </nav>
+            <nav aria-label="Popular locations">
+                <h2>Popular locations</h2>
+                <ul>
+                    <li><a asp-controller="Browse" asp-action="Index" asp-route-location="London">London</a></li>
+                    <li><a asp-controller="Browse" asp-action="Index" asp-route-location="Manchester">Manchester</a></li>
+                    <li><a asp-controller="Browse" asp-action="Index" asp-route-location="Bristol">Bristol</a></li>
+                    <li><a asp-controller="Browse" asp-action="Index" asp-route-location="Edinburgh">Edinburgh</a></li>
+                </ul>
+            </nav>
+            <nav aria-label="PropertyHub accounts">
+                <h2>PropertyHub accounts</h2>
+                <ul>
+                    @if (User.IsInRole(Roles.Owner))
+                    {
+                        <li><a asp-controller="Owner" asp-action="Index">Owner dashboard</a></li>
+                        <li><a asp-controller="Owner" asp-action="Create">List a property</a></li>
+                        <li><a asp-controller="Owner" asp-action="Enquiries">Enquiries</a></li>
+                    }
+                    else if (User.Identity?.IsAuthenticated == true)
+                    {
+                        <li><a asp-controller="Browse" asp-action="Index">Browse all listings</a></li>
+                        <li><form asp-controller="Account" asp-action="Logout" method="post"><button type="submit">Sign out</button></form></li>
+                    }
+                    else
+                    {
+                        <li><a asp-controller="Account" asp-action="Login">Sign in</a></li>
+                        <li><a asp-controller="Account" asp-action="Register" asp-route-role="@Roles.Seeker">Create a seeker account</a></li>
+                        <li><a asp-controller="Account" asp-action="Register" asp-route-role="@Roles.Owner">List a property</a></li>
+                    }
+                </ul>
+            </nav>
+        </div>
+        <div class="site-shell footer-bottom">
+            <span>© @DateTime.UtcNow.Year PropertyHub</span>
+            <a href="#main">Back to top <i class="bi bi-arrow-up" aria-hidden="true"></i></a>
         </div>
     </footer>
     <script src="~/js/site.js" asp-append-version="true" defer></script>

@@ -1,0 +1,67 @@
+@model PropertyDetail
+@{
+    var details = Model.Details;
+    var archived = Display.IsArchived(Model.Listing);
+    var preview = Display.IsRequestPreview(Model);
+    var phone = details?.ContactPhone;
+    var email = details?.ContactEmail;
+    var role = details?.ContactRole ?? (Model.Listing.Kind == ListingKind.Rent ? ListingContactRole.Landlord : ListingContactRole.Owner);
+}
+<section class="listing-contact" aria-labelledby="contact-heading">
+    <div class="listing-contact-heading">
+        <span class="listing-contact-icon"><i class="bi bi-person-vcard" aria-hidden="true"></i></span>
+        <div>
+            <p class="mb-0">Listing contact</p>
+            <h2 id="contact-heading">@Display.ContactName(Model)</h2>
+            @if (!string.IsNullOrWhiteSpace(details?.ContactName))
+            {
+                <p class="mb-0">@Display.Label(role)</p>
+            }
+        </div>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(details?.ContactAddress))
+    {
+        <address class="listing-office">@details.ContactAddress</address>
+    }
+
+    <div class="listing-contact-actions">
+        @if (Model.CanEnquire || preview)
+        {
+            <a class="btn btn-brand" asp-action="RequestDetails" asp-route-id="@Model.Listing.Id">
+                <i class="bi bi-envelope" aria-hidden="true"></i> @(preview ? "Preview request form" : "Request details or a viewing")
+            </a>
+        }
+        @if (!string.IsNullOrWhiteSpace(phone))
+        {
+            @if (!Model.IsDemo && !archived)
+            {
+                <a class="btn btn-outline-brand" href="tel:@Display.PhoneLink(phone)"><i class="bi bi-telephone" aria-hidden="true"></i> Call @phone</a>
+            }
+            else
+            {
+                <span class="listing-contact-line"><i class="bi bi-telephone" aria-hidden="true"></i> @phone</span>
+            }
+        }
+        @if (!string.IsNullOrWhiteSpace(email))
+        {
+            @if (!Model.IsDemo && !archived)
+            {
+                <a class="listing-contact-line" href="mailto:@Display.EmailLink(email)"><i class="bi bi-envelope-at" aria-hidden="true"></i> @email</a>
+            }
+            else
+            {
+                <span class="listing-contact-line"><i class="bi bi-envelope-at" aria-hidden="true"></i> @email</span>
+            }
+        }
+    </div>
+
+    @if (Model.IsDemo)
+    {
+        <p class="listing-contact-note">Sample listing with fictional contact details.</p>
+    }
+    @if (!Model.CanEnquire && !preview)
+    {
+        <p class="listing-contact-note">This listing is closed to requests.</p>
+    }
+</section>

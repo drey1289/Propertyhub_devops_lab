@@ -1,91 +1,173 @@
-@model DetailPage
+@model PropertyDetail
 @{
-    var listing = Model.Property.Listing;
-    var photos = Model.Property.PhotoIds.Select(id => $"/properties/{listing.Id}/photos/{id}").ToArray();
+    var listing = Model.Listing;
+    var info = Model.Details;
+    var renting = listing.Kind == ListingKind.Rent;
+    var browseSection = Display.IsArchived(listing) ? ListingSection.Archive : renting ? ListingSection.Rent : ListingSection.Buy;
+    var photos = Model.PhotoIds.Select(id => $"/properties/{listing.Id}/photos/{id}").ToArray();
     if (photos.Length == 0 && Display.Image(listing) is { } sample)
         photos = [sample];
 
-    var section = listing.Status is PropertyStatus.Sold or PropertyStatus.Rented ? ListingSection.Archive :
-        listing.Kind == ListingKind.Sale ? ListingSection.Buy : ListingSection.Rent;
+    var features = info?.KeyFeatures?.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries) ?? [];
+    var brochure = Uri.TryCreate(info?.BrochureUrl, UriKind.Absolute, out var url) && url.Scheme == Uri.UriSchemeHttps ? url : null;
+    const string askContact = "Ask the listing contact";
     ViewData["Title"] = listing.Address;
 }
-<div class="site-shell page-space">
-    <a class="back-link" href="/browse?section=@(section)"><i class="bi bi-arrow-left" aria-hidden="true"></i> Back to listings</a>
-    <div class="detail-heading">
+<div class="site-shell page-space property-page">
+    <nav class="listing-breadcrumb" aria-label="Breadcrumb">
+        <a asp-controller="Home" asp-action="Index">Home</a>
+        <i class="bi bi-chevron-right" aria-hidden="true"></i>
+        <a asp-action="Index" asp-route-section="@browseSection">@Display.Section(browseSection)</a>
+        <i class="bi bi-chevron-right" aria-hidden="true"></i>
+        <a asp-action="Index" asp-route-section="@browseSection" asp-route-location="@listing.City">@listing.City</a>
+    </nav>
+
+    <header class="listing-intro">
         <div>
-            <span class="status-pill status-@listing.Status.ToString().ToLowerInvariant()">@Display.Status(listing.Status)</span>
+            <div class="listing-intro-meta">
+                <span class="status-pill status-@listing.Status.ToString().ToLowerInvariant()">@Display.Status(listing.Status)</span>
+                <span>@(renting ? "To rent" : "For sale")</span>
+            </div>
             <h1 class="page-title">@listing.Address</h1>
             <p class="card-location"><i class="bi bi-geo-alt" aria-hidden="true"></i> @listing.City, @listing.Postcode</p>
         </div>
-        <p class="detail-price">@Display.Price(listing.Price) @if (listing.Kind == ListingKind.Rent) { <small>pcm</small> }</p>
-    </div>
-    @if (photos.Length > 0)
-    {
-        <div class="detail-photos @(photos.Length == 1 ? "single-photo" : "")">
-            @for (var index = 0; index < photos.Length; index++)
+        <div class="listing-price-block">
+            <p class="detail-price">@Display.Price(listing.Price) @if (renting) { <small>pcm</small> }</p>
+            @if (renting)
             {
-                <a href="@photos[index]" aria-label="Open property photo @(index + 1)">
-                    <img src="@photos[index]" alt="Photo @(index + 1) of @listing.Address" />
-                </a>
+                <p class="listing-weekly-price">@Display.Price(decimal.Round(listing.Price * 12 / 52, 2)) per week</p>
             }
         </div>
-    }
-    else
-    {
-        <div class="photo-placeholder detail-placeholder"><i class="bi bi-house-door" aria-hidden="true"></i> No photos uploaded</div>
-    }
-    @if (listing.HasVideo)
-    {
-        <section class="panel video-section" aria-labelledby="video-heading">
-            <h2 id="video-heading">Video tour</h2>
-            <video class="property-video" src="/properties/@listing.Id/video" poster="@Display.Image(listing)"
-                   controls playsinline preload="none" aria-labelledby="video-heading">
-                <a href="/properties/@listing.Id/video">Open the property video</a>
-            </video>
-        </section>
-    }
-    <div class="detail-columns">
-        <section class="panel">
-            <h2>About this property</h2>
-            <div class="card-facts">
-                <span><i class="bi bi-house-door" aria-hidden="true"></i> @Display.Type(listing.Type)</span>
-                <span><i class="bi bi-door-open" aria-hidden="true"></i> @(listing.Bedrooms == 0 ? "Studio" : $"{listing.Bedrooms} bed")</span>
-                <span><i class="bi bi-droplet" aria-hidden="true"></i> @listing.Bathrooms bath</span>
-            </div>
-            <p class="property-description">@(Model.Property.Description ?? "The owner has not added a description.")</p>
-            <p class="subtle mb-0">Listed @listing.CreatedAt.ToString("d MMMM yyyy", System.Globalization.CultureInfo.GetCultureInfo("en-GB"))</p>
-        </section>
-        <section class="panel">
-            <h2>Contact the owner</h2>
-            @if (!Model.Property.CanEnquire)
+    </header>
+
+    <div class="listing-detail-grid">
+        <section class="listing-gallery-area" aria-label="Property photos and video">
+            @if (photos.Length > 0)
             {
-                <p class="subtle mb-0">This listing is closed to enquiries.</p>
-            }
-            else if (User.IsInRole(Roles.Seeker))
-            {
-                <form asp-action="Enquire" asp-route-id="@listing.Id" method="post" class="stacked-form">
-                    <div asp-validation-summary="All" class="form-errors"></div>
-                    <div>
-                        <label for="enquiry-name" class="form-label">Your name</label>
-                        <input id="enquiry-name" class="form-control" name="Name" value="@Model.Enquiry.Name" maxlength="100" autocomplete="name" required />
-                    </div>
-                    <div>
-                        <label for="enquiry-message" class="form-label">Message</label>
-                        <textarea id="enquiry-message" class="form-control" name="Message" rows="4" minlength="10" maxlength="2000" required>@Model.Enquiry.Message</textarea>
-                    </div>
-                    <p class="subtle mb-0">The owner can reply to the email on your account.</p>
-                    <button class="btn btn-brand" type="submit"><i class="bi bi-send" aria-hidden="true"></i> Send enquiry</button>
-                </form>
-            }
-            else if (User.Identity?.IsAuthenticated == true)
-            {
-                <p class="subtle mb-0">Property seeker accounts can send enquiries.</p>
+                <div class="listing-gallery">
+                    <a class="listing-hero-photo" href="@photos[0]" aria-label="Open the main property photo">
+                        <img src="@photos[0]" alt="Main photo of @listing.Address" fetchpriority="high" />
+                        <span class="gallery-count"><i class="bi bi-camera" aria-hidden="true"></i> @photos.Length @(photos.Length == 1 ? "photo" : "photos")</span>
+                    </a>
+                    @if (photos.Length > 1)
+                    {
+                        <div class="listing-thumbnails">
+                            @for (var index = 1; index < photos.Length; index++)
+                            {
+                                <a href="@photos[index]" aria-label="Open property photo @(index + 1)">
+                                    <img src="@photos[index]" alt="Photo @(index + 1) of @listing.Address" loading="lazy" />
+                                </a>
+                            }
+                        </div>
+                    }
+                </div>
             }
             else
             {
-                <p class="subtle">Sign in with a property seeker account to send an enquiry.</p>
-                <a class="btn btn-brand" asp-controller="Account" asp-action="Login" asp-route-returnUrl="@Context.Request.Path">Sign in</a>
+                <div class="photo-placeholder detail-placeholder"><i class="bi bi-house-door" aria-hidden="true"></i> No property photos</div>
+            }
+            @if (listing.HasVideo)
+            {
+                <details class="listing-disclosure listing-video">
+                    <summary><i class="bi bi-play-circle" aria-hidden="true"></i> Watch the video tour</summary>
+                    <div>
+                        <video class="property-video" src="/properties/@listing.Id/video" poster="@Display.Image(listing)"
+                               controls playsinline preload="none" aria-label="Video tour of @listing.Address">
+                            <a href="/properties/@listing.Id/video">Open the property video</a>
+                        </video>
+                    </div>
+                </details>
             }
         </section>
+
+        <aside class="listing-sidebar" aria-label="Listing contact">
+            <partial name="_ListingContact" model="Model" />
+        </aside>
+
+        <div class="listing-body">
+            <section class="panel listing-section" aria-labelledby="listing-facts-title">
+                <div class="listing-section-heading">
+                    <h2 id="listing-facts-title">Property at a glance</h2>
+                    <span>Listed @listing.CreatedAt.ToString("d MMMM yyyy", System.Globalization.CultureInfo.GetCultureInfo("en-GB"))</span>
+                </div>
+                <dl class="listing-facts-grid">
+                    <div><dt><i class="bi bi-house" aria-hidden="true"></i> Property type</dt><dd>@Display.Type(listing.Type)</dd></div>
+                    <div><dt><i class="bi bi-door-open" aria-hidden="true"></i> Bedrooms</dt><dd>@(listing.Bedrooms == 0 ? "Studio" : listing.Bedrooms.ToString())</dd></div>
+                    <div><dt><i class="bi bi-droplet" aria-hidden="true"></i> Bathrooms</dt><dd>@listing.Bathrooms</dd></div>
+                    <div><dt><i class="bi bi-rulers" aria-hidden="true"></i> Size</dt><dd>@(info?.FloorAreaSqFt is { } area ? $"{Display.Number(area)} sq ft" : askContact)</dd></div>
+                </dl>
+            </section>
+
+            <section class="panel listing-section" aria-labelledby="listing-terms-title">
+                <h2 id="listing-terms-title">@(renting ? "Letting details" : "Sale details")</h2>
+                <dl class="listing-terms">
+                    @if (renting)
+                    {
+                        <div><dt>Let available date</dt><dd>@(info?.AvailableFrom is { } date ? Display.Date(date) : askContact)</dd></div>
+                        <div><dt>Deposit</dt><dd>@(info?.Deposit is { } deposit ? Display.Price(deposit) : askContact)</dd></div>
+                        <div><dt>Furnishing</dt><dd>@(info?.Furnishing is { } furnishing ? Display.Label(furnishing) : askContact)</dd></div>
+                    }
+                    else
+                    {
+                        <div><dt>Tenure</dt><dd>@(info?.Tenure is { } tenure ? Display.Label(tenure) : askContact)</dd></div>
+                    }
+                    <div><dt>Council tax</dt><dd>@(info?.CouncilTax is { } councilTax ? $"Band {councilTax}" : askContact)</dd></div>
+                </dl>
+            </section>
+
+            @if (features.Length > 0)
+            {
+                <section class="panel listing-section" aria-labelledby="listing-features-title">
+                    <h2 id="listing-features-title">Key features</h2>
+                    <ul class="listing-features">
+                        @foreach (var feature in features)
+                        {
+                            <li><i class="bi bi-check-circle-fill" aria-hidden="true"></i> <span>@feature</span></li>
+                        }
+                    </ul>
+                </section>
+            }
+
+            <section class="panel listing-section" aria-labelledby="listing-description-title">
+                <h2 id="listing-description-title">Description</h2>
+                <p class="property-description mb-0">@(string.IsNullOrWhiteSpace(Model.Description) ? "Ask the listing contact for more information." : Model.Description)</p>
+                @if (brochure is not null)
+                {
+                    <a class="listing-brochure" href="@brochure"><i class="bi bi-file-earmark-text" aria-hidden="true"></i> View property brochure <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
+                }
+            </section>
+
+            <section class="panel listing-section" aria-labelledby="listing-info-title">
+                <h2 id="listing-info-title">Property information</h2>
+                <dl class="listing-terms">
+                    <div><dt>Parking</dt><dd>@(info?.Parking ?? askContact)</dd></div>
+                    <div><dt>Garden or outdoor space</dt><dd>@(info?.OutdoorSpace ?? askContact)</dd></div>
+                    <div><dt>Accessibility</dt><dd>@(info?.Accessibility ?? askContact)</dd></div>
+                </dl>
+                <div class="listing-disclosures">
+                    <details class="listing-disclosure">
+                        <summary><i class="bi bi-lightning-charge" aria-hidden="true"></i> Energy performance</summary>
+                        <div>
+                            @if (info?.EnergyRating is { } rating)
+                            {
+                                <p class="mb-0">EPC rating <strong class="energy-rating">@rating</strong></p>
+                            }
+                            else
+                            {
+                                <p class="mb-0">@askContact for the EPC rating.</p>
+                            }
+                        </div>
+                    </details>
+                    <details class="listing-disclosure">
+                        <summary><i class="bi bi-house-gear" aria-hidden="true"></i> Utilities, rights and restrictions</summary>
+                        <div><p class="property-description mb-0">@(info?.Utilities ?? askContact)</p></div>
+                    </details>
+                    <details class="listing-disclosure">
+                        <summary><i class="bi bi-wifi" aria-hidden="true"></i> Broadband</summary>
+                        <div><p class="property-description mb-0">@(info?.Broadband ?? askContact)</p></div>
+                    </details>
+                </div>
+            </section>
+        </div>
     </div>
 </div>

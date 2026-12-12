@@ -64,3 +64,47 @@ SELECT gen_random_uuid(), NULLIF(:'owner_id', ''),
     n, photo, CASE WHEN (n - 1) % 4 = 0 THEN photo END
 FROM examples
 ON CONFLICT ("DemoNumber") DO NOTHING;
+
+-- Fill in the richer details for new and existing demo listings, once per listing.
+UPDATE "Properties"
+SET "Details" = jsonb_strip_nulls(jsonb_build_object(
+        'AvailableFrom', CASE WHEN "Kind" = 'Rent' AND "Status" <> 'Rented'
+            THEN CURRENT_DATE + (3 + "DemoNumber" % 28) END,
+        'Deposit', CASE WHEN "Kind" = 'Rent' THEN "Price" END,
+        'Furnishing', CASE WHEN "Kind" = 'Rent' THEN (ARRAY['Furnished', 'PartFurnished', 'Unfurnished'])[1 + "DemoNumber" % 3] END,
+        'Tenure', CASE WHEN "Kind" = 'Sale' THEN CASE WHEN "Type" = 'Flat' THEN 'Leasehold' ELSE 'Freehold' END END,
+        'CouncilTax', chr(65 + "DemoNumber" % 4),
+        'EnergyRating', chr(67 + "DemoNumber" % 3),
+        'FloorAreaSqFt', 320 + 190 * "Bedrooms" + 10 * ("DemoNumber" % 11),
+        'KeyFeatures', concat_ws(E'\n',
+            CASE WHEN "Type" = 'Flat' THEN 'Apartment with a separate living area' ELSE 'Reception room with space for dining' END,
+            CASE WHEN "Bedrooms" = 0 THEN 'Open-plan studio layout'
+                WHEN "Bedrooms" = 1 THEN 'One double bedroom'
+                ELSE concat("Bedrooms", ' bedrooms') END,
+            'Fitted kitchen with space for appliances',
+            CASE WHEN "Type" = 'Flat' THEN 'Communal entrance' ELSE 'Private entrance and rear garden' END,
+            'Local shops and public transport nearby',
+            concat('Council tax band ', chr(65 + "DemoNumber" % 4)),
+            concat('EPC rating ', chr(67 + "DemoNumber" % 3))),
+        'Parking', CASE WHEN "Type" = 'Flat' THEN 'Street parking nearby' ELSE 'Space for one vehicle' END,
+        'OutdoorSpace', CASE WHEN "Type" = 'Flat' THEN 'Shared outdoor area' ELSE 'Private rear garden' END,
+        'Accessibility', CASE WHEN "Type" = 'Flat' THEN 'Communal entrance with steps' ELSE 'Ground-level entrance' END,
+        'Utilities', 'Mains electricity, water and drainage. Ask the contact about other services and any restrictions.',
+        'Broadband', 'Ask the contact about connections at the property.',
+        'ContactRole', 'Agent',
+        'ContactName', CASE WHEN "Kind" = 'Rent' THEN 'PropertyHub Demo Lettings' ELSE 'PropertyHub Demo Homes' END,
+        'ContactPhone', concat('01632 960', lpad("DemoNumber"::text, 3, '0')),
+        'ContactEmail', CASE WHEN "Kind" = 'Rent' THEN 'lettings@propertyhub.example' ELSE 'sales@propertyhub.example' END
+    )),
+    "Description" = CASE
+        WHEN "Description" LIKE 'Fictional PropertyHub listing.%' THEN concat_ws(E'\n\n', "Description",
+            CASE WHEN "Type" = 'Flat' THEN
+                'The apartment has a fitted kitchen and a separate living area with space to relax or work from home.'
+            ELSE
+                'The reception room has space for seating and a dining table, with a fitted kitchen nearby. The garden offers room for outdoor seating.' END,
+            concat('The property is in ', "City",
+                ', with local shops and transport links nearby. Use the listing details to check the floor area, energy rating and outdoor space.'))
+        ELSE "Description"
+    END
+WHERE "DemoNumber" IS NOT NULL
+  AND "Details" IS NULL;

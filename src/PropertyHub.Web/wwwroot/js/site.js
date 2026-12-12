@@ -16,6 +16,9 @@ if (kind && status && priceLabel) {
         }
 
         priceLabel.textContent = renting ? "Monthly rent in GBP" : "Sale price in GBP";
+        for (const group of document.querySelectorAll("[data-kind-fields]")) {
+            group.hidden = group.dataset.kindFields !== kind.value;
+        }
     };
 
     kind.addEventListener("change", updateListingType);

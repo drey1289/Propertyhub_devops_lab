@@ -25,6 +25,8 @@ Build → Deploy → Test → Break → Troubleshoot → Fix → Document.
 
 PropertyHub is a UK-style listing site for buyers, tenants and landlords. Anyone can browse, filter and view available, under-offer, sold and rented properties. A seeker account can send enquiries. An owner account can publish and manage its own listings, photos, videos, statuses and enquiries through the dashboard.
 
+Listing pages show property facts, letting or sale details, key features, descriptions, and public contact details supplied by the owner. Seekers can open **Request details or a viewing** to send a message and optional purchase or move preferences. The owner sees these in the dashboard enquiries inbox.
+
 ### Architecture
 
 ```text
@@ -146,6 +148,10 @@ The API listens on `http://localhost:5081` by default. Public reads use `GET`. L
 | `GET /api/owner/properties` and `GET /api/owner/enquiries` | List your properties and dashboard counts, or your enquiry inbox. |
 
 Listing writes accept `address`, `city`, `postcode`, `type` (Detached, SemiDetached, Terraced, Flat, Bungalow), `kind` (Sale, Rent), `price`, `status` (Available, UnderOffer, Sold, Rented), `bedrooms`, `bathrooms` and `description`. The API takes optional `newPhotos` (base64 strings for JPEG, PNG or WebP data) and `removePhotoIds` on update. The per-listing limit is five photos of up to 3 MiB each. The Web form accepts ordinary files. Send an optional `newVideo` base64 string to add or replace one MP4 video of up to 20 MiB, or send `removeVideo: true` on update to remove it. Uploads and listing changes save together in PostgreSQL. H.264 MP4 works in most browsers.
+
+The optional `details` object includes floor area in square feet, key features (one per line), letting information or tenure, council tax, EPC, and public listing contact fields. To refresh the optional sample listings after applying the migration, run `scripts/seed-demo.sql` again.
+
+The request page at `/properties/{id}/request` lets a seeker ask for information, a viewing, or both. The API accepts these choices and optional move or purchase preferences in the `request` object on an enquiry. Owners can review the request and reply to the email on the seeker's account.
 
 Both apps expose `GET /health`. The API queries its PostgreSQL listings table and the Web health endpoint checks the API. Healthy checks return HTTP 200 and a failed dependency returns 503. The Web, API and Worker emit structured JSON console logs. API listing and enquiry operations record IDs and status changes to support troubleshooting.
 

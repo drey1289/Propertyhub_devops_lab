@@ -20,7 +20,19 @@ public sealed class BrowseController(PropertyHubClient api) : Controller
 
     [HttpGet("/properties/{id:guid}")]
     public async Task<IActionResult> Detail(Guid id, CancellationToken ct) =>
-        View(new DetailPage(await api.GetAsync<PropertyDetail>($"api/properties/{id}", ct), new()));
+        View(await FindProperty(id, ct));
+
+    [HttpGet("/properties/{id:guid}/request")]
+    public async Task<IActionResult> RequestDetails(Guid id, CancellationToken ct) =>
+        View(new PropertyRequestPage(await FindProperty(id, ct), new() { Request = new() { WantDetails = true } }));
+
+    [Authorize(Roles = Roles.Seeker), HttpPost("/properties/{id:guid}/request")]
+    public Task<IActionResult> RequestDetails(Guid id, [Bind(Prefix = "Enquiry")] EnquiryInput enquiry, CancellationToken ct)
+    {
+        if (enquiry.Request is null)
+            ModelState.AddModelError("Enquiry.Request", "Choose more details, a viewing, or both.");
+        return SendEnquiry(id, enquiry, ct);
+    }
 
     [HttpGet("/properties/{id:guid}/photos/{photoId:guid}")]
     public async Task<IActionResult> Photo(Guid id, Guid photoId, CancellationToken ct)
@@ -38,7 +50,10 @@ public sealed class BrowseController(PropertyHubClient api) : Controller
     }
 
     [Authorize(Roles = Roles.Seeker), HttpPost("/properties/{id:guid}/enquiries")]
-    public async Task<IActionResult> Enquire(Guid id, EnquiryInput enquiry, CancellationToken ct)
+    public Task<IActionResult> Enquire(Guid id, EnquiryInput enquiry, CancellationToken ct) =>
+        SendEnquiry(id, enquiry, ct);
+
+    private async Task<IActionResult> SendEnquiry(Guid id, EnquiryInput enquiry, CancellationToken ct)
     {
         if (ModelState.IsValid)
         {
@@ -46,7 +61,7 @@ public sealed class BrowseController(PropertyHubClient api) : Controller
             {
                 await api.WriteAsync(HttpMethod.Post, $"api/properties/{id}/enquiries", enquiry, ct,
                     await HttpContext.GetTokenAsync("access_token"));
-                TempData["Notice"] = "Your enquiry was sent to the property owner.";
+                TempData["Notice"] = "Your request was sent. The listing contact can reply to your account email.";
                 return RedirectToAction(nameof(Detail), new { id });
             }
             catch (ApiException exception) when (exception.IsFormError)
@@ -56,7 +71,10 @@ public sealed class BrowseController(PropertyHubClient api) : Controller
             }
         }
 
-        var listing = await api.GetAsync<PropertyDetail>($"api/properties/{id}", ct);
-        return View(nameof(Detail), new DetailPage(listing, enquiry));
+        enquiry.Request ??= new() { WantDetails = true };
+        return View(nameof(RequestDetails), new PropertyRequestPage(await FindProperty(id, ct), enquiry));
     }
+
+    private Task<PropertyDetail> FindProperty(Guid id, CancellationToken ct) =>
+        api.GetAsync<PropertyDetail>($"api/properties/{id}", ct);
 }

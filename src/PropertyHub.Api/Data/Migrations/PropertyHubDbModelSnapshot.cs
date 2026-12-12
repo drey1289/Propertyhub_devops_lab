@@ -459,6 +459,72 @@ namespace PropertyHub.Api.Data.Migrations
                         .HasForeignKey("OwnerId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.OwnsOne("PropertyHub.Contracts.ListingDetails", "Details", b1 =>
+                        {
+                            b1.Property<Guid>("PropertyId");
+
+                            b1.Property<string>("Accessibility")
+                                .HasMaxLength(200);
+
+                            b1.Property<DateOnly?>("AvailableFrom");
+
+                            b1.Property<string>("Broadband")
+                                .HasMaxLength(200);
+
+                            b1.Property<string>("BrochureUrl")
+                                .HasMaxLength(500);
+
+                            b1.Property<string>("ContactAddress")
+                                .HasMaxLength(200);
+
+                            b1.Property<string>("ContactEmail")
+                                .HasMaxLength(254);
+
+                            b1.Property<string>("ContactName")
+                                .HasMaxLength(120);
+
+                            b1.Property<string>("ContactPhone");
+
+                            b1.Property<string>("ContactRole");
+
+                            b1.Property<string>("CouncilTax");
+
+                            b1.Property<decimal?>("Deposit");
+
+                            b1.Property<string>("EnergyRating");
+
+                            b1.Property<int?>("FloorAreaSqFt");
+
+                            b1.Property<string>("Furnishing");
+
+                            b1.Property<string>("KeyFeatures")
+                                .HasMaxLength(1600);
+
+                            b1.Property<string>("OutdoorSpace")
+                                .HasMaxLength(200);
+
+                            b1.Property<string>("Parking")
+                                .HasMaxLength(200);
+
+                            b1.Property<string>("Tenure");
+
+                            b1.Property<string>("Utilities")
+                                .HasMaxLength(600);
+
+                            b1.HasKey("PropertyId");
+
+                            b1.ToTable("Properties");
+
+                            b1
+                                .ToJson("Details")
+                                .HasColumnType("jsonb");
+
+                            b1.WithOwner()
+                                .HasForeignKey("PropertyId");
+                        });
+
+                    b.Navigation("Details");
+
                     b.Navigation("Owner");
                 });
 
@@ -470,7 +536,45 @@ namespace PropertyHub.Api.Data.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.OwnsOne("PropertyHub.Contracts.EnquiryPreferences", "Request", b1 =>
+                        {
+                            b1.Property<Guid>("PropertyEnquiryId");
+
+                            b1.Property<string>("BuyingPosition");
+
+                            b1.Property<bool?>("HasPets");
+
+                            b1.Property<DateOnly?>("MoveDate");
+
+                            b1.Property<int?>("Occupants");
+
+                            b1.Property<string>("Phone")
+                                .HasMaxLength(35);
+
+                            b1.Property<int?>("TenancyMonths");
+
+                            b1.Property<string>("ViewingAvailability")
+                                .HasMaxLength(120);
+
+                            b1.Property<bool>("WantDetails");
+
+                            b1.Property<bool>("WantViewing");
+
+                            b1.HasKey("PropertyEnquiryId");
+
+                            b1.ToTable("Enquiries");
+
+                            b1
+                                .ToJson("Request")
+                                .HasColumnType("jsonb");
+
+                            b1.WithOwner()
+                                .HasForeignKey("PropertyEnquiryId");
+                        });
+
                     b.Navigation("Property");
+
+                    b.Navigation("Request");
                 });
 
             modelBuilder.Entity("PropertyHub.Api.Data.PropertyPhoto", b =>

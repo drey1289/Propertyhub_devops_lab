@@ -1,0 +1,158 @@
+@model PropertyRequestPage
+@{
+    var property = Model.Property;
+    var listing = property.Listing;
+    var renting = listing.Kind == ListingKind.Rent;
+    var preview = Display.IsRequestPreview(property);
+    var canSend = property.CanEnquire && User.IsInRole(Roles.Seeker);
+    var returnUrl = Url.Action("RequestDetails", new { id = listing.Id });
+    ViewData["Title"] = "Request property details";
+}
+<div class="site-shell page-space request-page">
+    <a class="back-link" asp-action="Detail" asp-route-id="@listing.Id"><i class="bi bi-arrow-left" aria-hidden="true"></i> Back to property</a>
+    <header class="request-header">
+        <h1 class="page-title">Request details or a viewing</h1>
+        <p>Send a @(renting ? "rental" : "purchase") enquiry to <strong>@Display.ContactName(property)</strong>.</p>
+    </header>
+
+    <div class="request-grid">
+        <section class="panel request-panel" aria-label="Property request form">
+            @if (canSend || preview)
+            {
+                @if (preview)
+                {
+                    <p class="request-preview-note"><i class="bi bi-info-circle" aria-hidden="true"></i> This sample listing lets you preview the request form. Requests are sent on listings with an owner.</p>
+                }
+                <form asp-action="RequestDetails" asp-route-id="@listing.Id" method="post" class="stacked-form">
+                    <div asp-validation-summary="All" class="form-errors"></div>
+                    <fieldset class="request-group">
+                        <legend>What would you like?</legend>
+                        <div class="request-options">
+                            <label class="request-option">
+                                <input asp-for="Enquiry.Request.WantDetails" type="checkbox" class="form-check-input" />
+                                <span><i class="bi bi-file-text" aria-hidden="true"></i> More details</span>
+                            </label>
+                            <label class="request-option">
+                                <input asp-for="Enquiry.Request.WantViewing" type="checkbox" class="form-check-input" />
+                                <span><i class="bi bi-calendar-check" aria-hidden="true"></i> Arrange a viewing</span>
+                            </label>
+                        </div>
+                    </fieldset>
+
+                    <fieldset class="request-group">
+                        <legend>Your contact details</legend>
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label asp-for="Enquiry.Name" class="form-label">Full name</label>
+                                <input asp-for="Enquiry.Name" class="form-control" autocomplete="name" maxlength="100" required />
+                            </div>
+                            <div class="col-md-6">
+                                <label asp-for="Enquiry.Request.Phone" class="form-label">Phone number (optional)</label>
+                                <input asp-for="Enquiry.Request.Phone" class="form-control" type="tel" autocomplete="tel" maxlength="35" />
+                            </div>
+                        </div>
+                        @if (canSend)
+                        {
+                            <p class="form-text mb-0">Replies go to <strong>@User.Identity?.Name</strong>.</p>
+                        }
+                    </fieldset>
+
+                    <fieldset class="request-group">
+                        <legend>@(renting ? "About your move" : "About your purchase")</legend>
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label asp-for="Enquiry.Request.MoveDate" class="form-label">Target move date (optional)</label>
+                                <input asp-for="Enquiry.Request.MoveDate" class="form-control" type="date" asp-format="{0:yyyy-MM-dd}" />
+                            </div>
+                            @if (renting)
+                            {
+                                <div class="col-md-6">
+                                    <label asp-for="Enquiry.Request.TenancyMonths" class="form-label">Preferred tenancy length (months)</label>
+                                    <input asp-for="Enquiry.Request.TenancyMonths" class="form-control" type="number" min="1" max="120" />
+                                </div>
+                                <div class="col-md-6">
+                                    <label asp-for="Enquiry.Request.Occupants" class="form-label">Number of occupants (optional)</label>
+                                    <input asp-for="Enquiry.Request.Occupants" class="form-control" type="number" min="1" max="30" />
+                                </div>
+                                <div class="col-md-6">
+                                    <label asp-for="Enquiry.Request.HasPets" class="form-label">Will pets be moving with you?</label>
+                                    <select asp-for="Enquiry.Request.HasPets" class="form-select">
+                                        <option value="">Prefer not to say</option>
+                                        <option value="true">Yes</option>
+                                        <option value="false">No</option>
+                                    </select>
+                                </div>
+                            }
+                            else
+                            {
+                                <div class="col-md-6">
+                                    <label asp-for="Enquiry.Request.BuyingPosition" class="form-label">Buying position (optional)</label>
+                                    <select asp-for="Enquiry.Request.BuyingPosition" asp-items="Html.GetEnumSelectList<PurchasePosition>()" class="form-select">
+                                        <option value="">Select a buying position</option>
+                                    </select>
+                                </div>
+                            }
+                            <div class="col-12">
+                                <label asp-for="Enquiry.Request.ViewingAvailability" class="form-label">Preferred viewing times (optional)</label>
+                                <input asp-for="Enquiry.Request.ViewingAvailability" class="form-control" maxlength="120" placeholder="For example, weekdays after 5 pm" />
+                            </div>
+                        </div>
+                    </fieldset>
+
+                    <div class="request-group">
+                        <label asp-for="Enquiry.Message" class="request-field-heading">Your message (optional)</label>
+                        <textarea asp-for="Enquiry.Message" class="form-control" rows="4" minlength="10" maxlength="2000" placeholder="Add any questions for the listing contact"></textarea>
+                    </div>
+                    @if (canSend)
+                    {
+                        <div class="request-submit">
+                            <p class="form-text mb-0">The listing owner can see the details you send.</p>
+                            <button class="btn btn-brand" type="submit"><i class="bi bi-send" aria-hidden="true"></i> Send request</button>
+                        </div>
+                    }
+                </form>
+            }
+            else if (!property.CanEnquire)
+            {
+                <h2>Requests are closed</h2>
+                <p class="mb-0">You can still view the property details.</p>
+            }
+            else if (User.Identity?.IsAuthenticated == true)
+            {
+                <h2>Request from a seeker account</h2>
+                <p class="mb-0">Sign in with a property seeker account to send a request.</p>
+            }
+            else
+            {
+                <h2>Sign in to send your request</h2>
+                <p>Use a property seeker account to request information or arrange a viewing.</p>
+                <div class="request-account-actions">
+                    <a class="btn btn-brand" asp-controller="Account" asp-action="Login" asp-route-returnUrl="@returnUrl">Sign in</a>
+                    <a class="btn btn-outline-brand" asp-controller="Account" asp-action="Register" asp-route-role="@Roles.Seeker" asp-route-returnUrl="@returnUrl">Create an account</a>
+                </div>
+            }
+        </section>
+
+        <aside class="request-property" aria-label="Property you are enquiring about">
+            @if (Display.Image(listing) is { } image)
+            {
+                <img src="@image" alt="Photo of @listing.Address" />
+            }
+            <div class="request-property-body">
+                <span class="status-pill status-@listing.Status.ToString().ToLowerInvariant()">@Display.Status(listing.Status)</span>
+                <p class="detail-price">@Display.Price(listing.Price) @if (renting) { <small>pcm</small> }</p>
+                <h2>@listing.Address</h2>
+                <p class="subtle">@listing.City, @listing.Postcode</p>
+                <div class="card-facts">
+                    <span><i class="bi bi-house" aria-hidden="true"></i> @Display.Type(listing.Type)</span>
+                    <span><i class="bi bi-door-open" aria-hidden="true"></i> @(listing.Bedrooms == 0 ? "Studio" : $"{listing.Bedrooms} bed")</span>
+                    <span><i class="bi bi-droplet" aria-hidden="true"></i> @listing.Bathrooms bath</span>
+                </div>
+                <div class="request-property-contact">
+                    <span>Listing contact</span>
+                    <strong>@Display.ContactName(property)</strong>
+                </div>
+            </div>
+        </aside>
+    </div>
+</div>

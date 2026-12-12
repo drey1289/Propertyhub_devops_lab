@@ -15,12 +15,31 @@
         <div class="enquiry-list">
             @foreach (var enquiry in Model.Items)
             {
-                var email = Uri.EscapeDataString(enquiry.Email).Replace("%40", "@");
+                var email = Display.EmailLink(enquiry.Email);
                 <article class="panel">
                     <a class="section-link" asp-controller="Browse" asp-action="Detail" asp-route-id="@enquiry.PropertyId">@enquiry.Address</a>
                     <h2 class="mt-2">@enquiry.Name</h2>
                     <p class="subtle">@enquiry.CreatedAt.ToString("d MMM yyyy")</p>
-                    <p class="property-description">@enquiry.Message</p>
+                    @if (enquiry.Request is { } request)
+                    {
+                        <div class="request-summary">
+                            @if (request.WantDetails) { <span class="status-pill">More details</span> }
+                            @if (request.WantViewing) { <span class="status-pill">Viewing requested</span> }
+                        </div>
+                        <dl class="owner-request-facts">
+                            @if (request.Phone is { Length: > 0 }) { <div><dt>Phone</dt><dd>@request.Phone</dd></div> }
+                            @if (request.MoveDate is { } date) { <div><dt>Target move</dt><dd>@Display.Date(date)</dd></div> }
+                            @if (request.ViewingAvailability is { Length: > 0 }) { <div><dt>Viewing times</dt><dd>@request.ViewingAvailability</dd></div> }
+                            @if (request.TenancyMonths is { } term) { <div><dt>Tenancy length</dt><dd>@term months</dd></div> }
+                            @if (request.Occupants is { } occupants) { <div><dt>Occupants</dt><dd>@occupants</dd></div> }
+                            @if (request.HasPets is { } pets) { <div><dt>Pets</dt><dd>@(pets ? "Yes" : "No")</dd></div> }
+                            @if (request.BuyingPosition is { } position) { <div><dt>Buying position</dt><dd>@Display.Label(position)</dd></div> }
+                        </dl>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(enquiry.Message))
+                    {
+                        <p class="property-description">@enquiry.Message</p>
+                    }
                     <a class="btn btn-outline-brand" href="mailto:@email"><i class="bi bi-envelope" aria-hidden="true"></i> Reply by email</a>
                     <p class="subtle mt-2 mb-0">@enquiry.Email</p>
                 </article>

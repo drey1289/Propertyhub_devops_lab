@@ -23,7 +23,7 @@ public sealed class OwnerController(PropertyHubClient api) : Controller
         View(await api.GetAsync<EnquiryPage>("api/owner/enquiries" + PageQuery(page), ct, await AccessToken()));
 
     [HttpGet("new")]
-    public IActionResult Create() => View("Edit", new PropertyForm());
+    public IActionResult Create() => View("Edit", new PropertyForm { Input = new() { Details = new() } });
 
     [HttpPost("new"), RequestSizeLimit(ListingMediaLimits.RequestBytes)]
     public Task<IActionResult> Create(PropertyForm form, CancellationToken ct) => Save(null, form, ct);
@@ -49,7 +49,8 @@ public sealed class OwnerController(PropertyHubClient api) : Controller
                 Status = listing.Status,
                 Bedrooms = listing.Bedrooms,
                 Bathrooms = listing.Bathrooms,
-                Description = detail.Description
+                Description = detail.Description,
+                Details = detail.Details ?? new()
             }
         });
     }
@@ -114,6 +115,7 @@ public sealed class OwnerController(PropertyHubClient api) : Controller
             form.ExistingPhotos = detail.PhotoIds;
             form.HasVideo = detail.Listing.HasVideo;
         }
+        form.Input.Details ??= new();
         return View("Edit", form);
     }
 

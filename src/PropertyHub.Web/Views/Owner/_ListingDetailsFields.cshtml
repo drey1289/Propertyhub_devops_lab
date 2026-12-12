@@ -1,0 +1,101 @@
+@model PropertyForm
+
+<fieldset class="listing-editor-group">
+    <legend>Listing details</legend>
+    <div class="row g-3">
+        <div class="col-sm-6 col-lg-4">
+            <label asp-for="Input.Details.FloorAreaSqFt" class="form-label">Floor area (sq ft)</label>
+            <input asp-for="Input.Details.FloorAreaSqFt" class="form-control" min="1" max="1000000" />
+        </div>
+        <div class="col-sm-6 col-lg-4">
+            <label asp-for="Input.Details.CouncilTax" class="form-label">Council tax band</label>
+            <select asp-for="Input.Details.CouncilTax" asp-items="Html.GetEnumSelectList<CouncilTaxBand>()" class="form-select">
+                <option value="">Not specified</option>
+            </select>
+        </div>
+        <div class="col-sm-6 col-lg-4">
+            <label asp-for="Input.Details.EnergyRating" class="form-label">EPC rating</label>
+            <select asp-for="Input.Details.EnergyRating" asp-items="Html.GetEnumSelectList<EpcRating>()" class="form-select">
+                <option value="">Not specified</option>
+            </select>
+        </div>
+        <div class="col-sm-6 col-lg-4" data-kind-fields="Rent">
+            <label asp-for="Input.Details.AvailableFrom" class="form-label">Let available date</label>
+            <input asp-for="Input.Details.AvailableFrom" class="form-control" type="date" asp-format="{0:yyyy-MM-dd}" />
+        </div>
+        <div class="col-sm-6 col-lg-4" data-kind-fields="Rent">
+            <label asp-for="Input.Details.Deposit" class="form-label">Deposit (£)</label>
+            <input asp-for="Input.Details.Deposit" class="form-control" type="number" min="0" max="999999999.99" step="0.01" />
+        </div>
+        <div class="col-sm-6 col-lg-4" data-kind-fields="Rent">
+            <label asp-for="Input.Details.Furnishing" class="form-label">Furnishing</label>
+            <select asp-for="Input.Details.Furnishing" asp-items="Html.GetEnumSelectList<FurnishingType>()" class="form-select">
+                <option value="">Not specified</option>
+            </select>
+        </div>
+        <div class="col-sm-6 col-lg-4" data-kind-fields="Sale">
+            <label asp-for="Input.Details.Tenure" class="form-label">Tenure</label>
+            <select asp-for="Input.Details.Tenure" asp-items="Html.GetEnumSelectList<PropertyTenure>()" class="form-select">
+                <option value="">Not specified</option>
+            </select>
+        </div>
+        <div class="col-12">
+            <label asp-for="Input.Details.KeyFeatures" class="form-label">Key features</label>
+            <textarea asp-for="Input.Details.KeyFeatures" class="form-control" rows="4" maxlength="1600" aria-describedby="features-help"></textarea>
+            <div id="features-help" class="form-text">Enter one feature per line.</div>
+        </div>
+        <div class="col-md-4">
+            <label asp-for="Input.Details.Parking" class="form-label">Parking</label>
+            <input asp-for="Input.Details.Parking" class="form-control" maxlength="200" />
+        </div>
+        <div class="col-md-4">
+            <label asp-for="Input.Details.OutdoorSpace" class="form-label">Garden or outdoor space</label>
+            <input asp-for="Input.Details.OutdoorSpace" class="form-control" maxlength="200" />
+        </div>
+        <div class="col-md-4">
+            <label asp-for="Input.Details.Accessibility" class="form-label">Accessibility</label>
+            <input asp-for="Input.Details.Accessibility" class="form-control" maxlength="200" />
+        </div>
+        <div class="col-12">
+            <label asp-for="Input.Details.Utilities" class="form-label">Utilities, rights and restrictions</label>
+            <textarea asp-for="Input.Details.Utilities" class="form-control" rows="2" maxlength="600"></textarea>
+        </div>
+        <div class="col-md-6">
+            <label asp-for="Input.Details.Broadband" class="form-label">Broadband</label>
+            <input asp-for="Input.Details.Broadband" class="form-control" maxlength="200" />
+        </div>
+        <div class="col-md-6">
+            <label asp-for="Input.Details.BrochureUrl" class="form-label">Brochure URL</label>
+            <input asp-for="Input.Details.BrochureUrl" class="form-control" type="url" maxlength="500" placeholder="https://" />
+        </div>
+    </div>
+</fieldset>
+
+<fieldset class="listing-editor-group">
+    <legend>Public listing contact</legend>
+    <p class="form-text mt-0">Enter the owner, landlord or agent contact details you want visitors to see.</p>
+    <div class="row g-3">
+        <div class="col-md-4">
+            <label asp-for="Input.Details.ContactRole" class="form-label">Contact role</label>
+            <select asp-for="Input.Details.ContactRole" asp-items="Html.GetEnumSelectList<ListingContactRole>()" class="form-select">
+                <option value="">Default for listing type</option>
+            </select>
+        </div>
+        <div class="col-md-8">
+            <label asp-for="Input.Details.ContactName" class="form-label">Name or agency</label>
+            <input asp-for="Input.Details.ContactName" class="form-control" maxlength="120" />
+        </div>
+        <div class="col-md-6">
+            <label asp-for="Input.Details.ContactPhone" class="form-label">Public phone number</label>
+            <input asp-for="Input.Details.ContactPhone" class="form-control" type="tel" maxlength="30" />
+        </div>
+        <div class="col-md-6">
+            <label asp-for="Input.Details.ContactEmail" class="form-label">Public email address</label>
+            <input asp-for="Input.Details.ContactEmail" class="form-control" type="email" maxlength="254" />
+        </div>
+        <div class="col-12">
+            <label asp-for="Input.Details.ContactAddress" class="form-label">Public office address</label>
+            <input asp-for="Input.Details.ContactAddress" class="form-control" maxlength="200" />
+        </div>
+    </div>
+</fieldset>
